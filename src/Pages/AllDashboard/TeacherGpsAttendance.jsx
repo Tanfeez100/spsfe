@@ -27,6 +27,7 @@ import {
   getStudentLeaveRequestsAdmin,
   reviewStudentLeaveRequest,
 } from '../../Api/studentLeaves'
+import ThemedDatePicker from '../../Components/ThemedDatePicker'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const currentYear = () => String(new Date().getFullYear())
@@ -103,11 +104,11 @@ function Kpi({ label, value, icon, tone = 'slate' }) {
     cyan: 'border-cyan-200 bg-cyan-50 text-cyan-900',
   }
   return (
-    <div className={`rounded-2xl border p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${tones[tone] || tones.slate}`}>
+    <div className={`rounded-2xl border p-4 shadow-xs ${tones[tone] || tones.slate}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-3xl font-black leading-none">{value}</p>
-          <p className="mt-2 text-[11px] font-black uppercase tracking-[0.2em] opacity-70">{label}</p>
+          <p className="text-lg sm:text-xl font-bold leading-none">{value}</p>
+          <p className="mt-2 text-[10.5px] font-semibold uppercase tracking-wider opacity-75">{label}</p>
         </div>
         <span className="inline-flex rounded-xl border border-white/70 bg-white/60 p-2 text-[20px] shadow-sm">
           <span className="material-symbols-outlined">{icon}</span>
@@ -1361,15 +1362,14 @@ function TeacherGpsAttendance() {
                 <p className="mt-1 text-sm font-semibold leading-6 text-slate-500">Ek date choose karke poore staff ka daily status dekho.</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-[220px_auto]">
-                <label className="min-w-0">
+                <div className="min-w-0">
                   <span className="mb-1 block text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">Attendance Date</span>
-                  <input
-                    type="date"
+                  <ThemedDatePicker
                     value={dailyDate}
                     onChange={(event) => setDailyDate(event.target.value)}
                     className={subtleInputClass}
                   />
-                </label>
+                </div>
                 <button
                   type="button"
                   onClick={loadDailyAttendance}
@@ -1441,14 +1441,12 @@ function TeacherGpsAttendance() {
                 <p className="mt-1 text-sm font-semibold leading-6 text-slate-500">Filter, review, and export teacher attendance.</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-[150px_150px_180px_auto]">
-                <input
-                  type="date"
+                <ThemedDatePicker
                   value={filters.from}
                   onChange={(event) => setFilters((prev) => ({ ...prev, from: event.target.value }))}
                   className={subtleInputClass}
                 />
-                <input
-                  type="date"
+                <ThemedDatePicker
                   value={filters.to}
                   onChange={(event) => setFilters((prev) => ({ ...prev, to: event.target.value }))}
                   className={subtleInputClass}

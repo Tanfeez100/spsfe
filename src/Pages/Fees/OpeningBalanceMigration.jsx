@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx'
 import { getAllStudents } from '../../Api/students'
 import { getLoginType, getUser, emitToast } from '../../Api/auth'
 import { migrateFromExcel, cancelMigration } from '../../Api/fees'
+import ThemedDatePicker from '../../Components/ThemedDatePicker'
 
 const STORAGE_KEY = 'fees_opening_balance_migration_v1'
 
@@ -711,11 +712,11 @@ function OpeningBalanceMigration() {
               Migration Month (YYYY-MM)
             </label>
             <div className="relative">
-              <input
-                type="month"
+              <ThemedDatePicker
+                mode="month"
                 value={migrationMonth}
                 onChange={(event) => setMigrationMonth(event.target.value)}
-                className="w-full text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-100 focus:border-blue-600 outline-none transition shadow-2xs cursor-pointer"
+                className="w-full h-9 text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-lg px-3 hover:border-slate-400 transition shadow-2xs cursor-pointer"
               />
             </div>
           </div>

@@ -16,6 +16,7 @@ import UniversalMarksheet from '../../Components/DocumentTemplates/Marksheets/Un
 import { getAllStudents } from '../../Api/students'
 import { normalizeSchoolClass, sortSchoolClasses } from '../../constants/schoolOptions'
 import { exportDocumentToPdf } from '../../utils/documentPdfExporter'
+import ThemedSelect from '../../Components/ThemedSelect'
 
 export default function DocumentManagement() {
   const {
@@ -323,69 +324,59 @@ export default function DocumentManagement() {
 
       <div className="w-full space-y-8 pb-16">
         {/* ================= 1. TOP WORKSPACE ACTION HEADER ================= */}
-        <section className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase bg-blue-50 text-blue-700 rounded-full shadow-2xs">
-                Centralized Suite
-              </span>
-              <span className="text-xs text-slate-400 font-medium">
-                Doc Engine v4.8 • Affiliation Sync Active
-              </span>
-            </div>
-            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+        <section className="space-y-4">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
               Document Management Studio
             </h1>
-            <p className="text-xs text-slate-500 max-w-2xl leading-relaxed">
-              Produce, customize, and batch-print security-compliant student credentials, RFID smart identity cards, and CBSE board examination admit passes with live ERP sync.
-            </p>
           </div>
 
-          {/* Right Controls */}
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => handleOpenCustomize(activeCategory)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-all shadow-xs border border-slate-200 cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[17px]">palette</span>
-              <span>Customize Branding</span>
-            </button>
+          <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-xs overflow-hidden">
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+              <button
+                type="button"
+                onClick={() => handleOpenCustomize(activeCategory)}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all shrink-0 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-base text-slate-400">palette</span>
+                <span>Customize Branding</span>
+              </button>
 
-            {/* Quick Category Toggle Pills */}
-            <div className="inline-flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
               <button
                 type="button"
                 onClick={() => setActiveCategory('id_card')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-all shrink-0 cursor-pointer ${
                   activeCategory === 'id_card'
-                    ? 'bg-white text-blue-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#132c4e] text-white shadow-2xs'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
-                <span className="material-symbols-outlined text-[15px]">badge</span>
+                <span className={`material-symbols-outlined text-base ${activeCategory === 'id_card' ? 'text-white' : 'text-slate-400'}`}>badge</span>
                 <span>Student ID Card</span>
               </button>
+
               <button
                 type="button"
                 onClick={() => setActiveCategory('admit_card')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-all shrink-0 cursor-pointer ${
                   activeCategory === 'admit_card'
-                    ? 'bg-white text-amber-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#132c4e] text-white shadow-2xs'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
-                <span className="material-symbols-outlined text-[15px]">confirmation_number</span>
+                <span className={`material-symbols-outlined text-base ${activeCategory === 'admit_card' ? 'text-white' : 'text-slate-400'}`}>confirmation_number</span>
                 <span>Admit Card</span>
               </button>
-            </div>
 
-            <button
-              onClick={handlePrintDocument}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 shadow-md shadow-blue-500/20 transition-all cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[17px]">bolt</span>
-              <span>Quick Print Roll</span>
-            </button>
+              <button
+                type="button"
+                onClick={handlePrintDocument}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all shrink-0 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-base text-slate-400">bolt</span>
+                <span>Quick Print Roll</span>
+              </button>
+            </div>
           </div>
         </section>
 
@@ -488,8 +479,8 @@ export default function DocumentManagement() {
                   onClick={() => handleRequestSelect(activeCategory, template)}
                   className={`cursor-pointer group p-3.5 rounded-xl bg-white shadow-xs transition-all duration-200 relative overflow-hidden ${
                     isActive
-                      ? 'ring-2 ring-blue-600 shadow-md'
-                      : 'border border-slate-200 hover:shadow-md hover:-translate-y-0.5'
+                      ? 'ring-2 ring-blue-600 shadow-sm'
+                      : 'border border-slate-200 hover:border-slate-300'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-2">
@@ -565,44 +556,37 @@ export default function DocumentManagement() {
                 <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
                   Target Class
                 </label>
-                <div className="relative">
-                  <select
-                    value={selectedClass}
-                    onChange={(e) => setSelectedClass(e.target.value)}
-                    className="w-full text-xs font-semibold bg-slate-50 text-slate-800 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all appearance-none cursor-pointer border border-slate-200/60"
-                  >
-                    <option value="all">All Classes ({realStudents.length} Students)</option>
-                    {classList.map((c) => (
-                      <option key={c} value={c}>
-                        Class {c} (CBSE Board Batch)
-                      </option>
-                    ))}
-                  </select>
-                  <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">
-                    expand_more
-                  </span>
-                </div>
+                <ThemedSelect
+                  portal
+                  value={selectedClass}
+                  onChange={(val) => setSelectedClass(val)}
+                  options={[
+                    { value: 'all', label: `All Classes (${realStudents.length} Students)` },
+                    ...classList.map((c) => ({
+                      value: c,
+                      label: `Class ${c} (CBSE Board Batch)`,
+                    })),
+                  ]}
+                  className="w-full h-10 text-xs font-semibold bg-slate-50 text-slate-800 rounded-lg px-3 border border-slate-200/80 hover:border-slate-300 transition-all"
+                />
               </div>
 
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
                   Section Filter
                 </label>
-                <div className="relative">
-                  <select
-                    value={selectedSection}
-                    onChange={(e) => setSelectedSection(e.target.value)}
-                    className="w-full text-xs font-semibold bg-slate-50 text-slate-800 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all appearance-none cursor-pointer border border-slate-200/60"
-                  >
-                    <option value="all">Section All • Enrolled ({filteredStudents.length})</option>
-                    <option value="A">Section A</option>
-                    <option value="B">Section B</option>
-                    <option value="C">Section C</option>
-                  </select>
-                  <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">
-                    expand_more
-                  </span>
-                </div>
+                <ThemedSelect
+                  portal
+                  value={selectedSection}
+                  onChange={(val) => setSelectedSection(val)}
+                  options={[
+                    { value: 'all', label: `Section All • Enrolled (${filteredStudents.length})` },
+                    { value: 'A', label: 'Section A' },
+                    { value: 'B', label: 'Section B' },
+                    { value: 'C', label: 'Section C' },
+                  ]}
+                  className="w-full h-10 text-xs font-semibold bg-slate-50 text-slate-800 rounded-lg px-3 border border-slate-200/80 hover:border-slate-300 transition-all"
+                />
               </div>
 
               <div>
@@ -610,30 +594,24 @@ export default function DocumentManagement() {
                   Active Candidate
                 </label>
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">
+                  <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 z-10 text-slate-400 text-[18px] pointer-events-none">
                     person_search
                   </span>
-                  <select
+                  <ThemedSelect
+                    portal
+                    disabled={filteredStudents.length === 0}
                     value={selectedStudentId || ''}
-                    onChange={(e) => {
-                      setSelectedStudentId(e.target.value)
+                    onChange={(val) => {
+                      setSelectedStudentId(val)
                       setPreviewUseRealData(true)
                     }}
-                    className="w-full text-xs font-semibold bg-slate-50 text-slate-800 rounded-lg pl-9 pr-8 p-2.5 focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all appearance-none cursor-pointer border border-slate-200/60"
-                  >
-                    {filteredStudents.length > 0 ? (
-                      filteredStudents.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.Name || s.name} (Roll #{s.Roll || s.roll_no || '1024'} · Class {s.Class || s.class})
-                        </option>
-                      ))
-                    ) : (
-                      <option value="">No students in filter</option>
-                    )}
-                  </select>
-                  <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">
-                    expand_more
-                  </span>
+                    placeholder="No students in filter"
+                    options={filteredStudents.map((s) => ({
+                      value: s.id,
+                      label: `${s.Name || s.name} (Roll #${s.Roll || s.roll_no || '1024'} · Class ${s.Class || s.class})`,
+                    }))}
+                    className="w-full h-10 text-xs font-semibold bg-slate-50 text-slate-800 rounded-lg pl-9 pr-3 border border-slate-200/80 hover:border-slate-300 transition-all"
+                  />
                 </div>
               </div>
             </div>

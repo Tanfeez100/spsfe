@@ -6,6 +6,7 @@ import SEO from '../../Components/SEO/SEO'
 import { buildSchoolJsonLd, SCHOOL_KEYWORDS } from '../../seo/siteSeo'
 import { campusPhotos } from '../../assets/websiteImages'
 import { scrollToPageTop } from '../../utils/scrollToPageTop'
+import { getAdmissionSessions } from '../../Components/Website/AdmissionPopupModal'
 import {
   homeHeroSlides,
   schoolProfile,
@@ -207,6 +208,7 @@ function StatCard({ stat, isVisible }) {
 }
 
 function Home() {
+  const admissionSessions = useMemo(() => getAdmissionSessions(), [])
   const [currentSlide, setCurrentSlide] = useState(0)
   const [callbackClass, setCallbackClass] = useState('')
   const achievementsRef = useRef(null)
@@ -792,7 +794,7 @@ function Home() {
               {/* Right Column: Admission Title, Subtitle, Text & Apply Now Button */}
               <div className="lg:col-span-7 text-white">
                 <h2 className="text-2xl sm:text-3xl lg:text-[2.1rem] font-serif font-black text-white leading-tight">
-                  Admissions Open for 2026–27 and Registrations Open for 2027–28
+                  Admissions Open for {admissionSessions.primarySession} and Registrations Open for {admissionSessions.registrationSession}
                 </h2>
 
                 <p className="mt-3 text-sm sm:text-base font-bold text-sky-300">

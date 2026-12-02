@@ -10,6 +10,9 @@ import BillSlipCard from '../../Components/Fees/BillSlipCard'
 import BillSheetGrid from '../../Components/Fees/BillSheetGrid'
 import html2canvas from 'html2canvas-pro'
 import { downloadInvoiceSlipPDF } from '../../utils/pdf/invoiceSlipPdf'
+import ThemedSelect from '../../Components/ThemedSelect'
+import ThemedDatePicker from '../../Components/ThemedDatePicker'
+import TableActionMenu from '../../Components/TableActionMenu'
 
 
 function Bills({ onCollectFee }) {
@@ -881,7 +884,7 @@ function Bills({ onCollectFee }) {
         {/* Header Row: Title, Subtitle, Ready For Review Tag */}
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-[#0f1e36] tracking-tight">
+            <h2 className="text-lg sm:text-xl font-bold text-[#0f1e36] tracking-tight">
               Bill Generation
             </h2>
             <p className="text-xs sm:text-sm font-medium text-slate-500 mt-1">
@@ -898,103 +901,69 @@ function Bills({ onCollectFee }) {
 
         {/* Form Controls Grid */}
         <div className="mt-6 space-y-4">
-          {/* Row 1: Session, Billing Month, Class */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Single Row: Session, Billing Month, Class, Section, Due Date */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Session
               </label>
-              <div className="relative">
-                <select
-                  value={session}
-                  onChange={(e) => setSession(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-slate-200 bg-white pl-3.5 pr-10 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:border-blue-500 focus:outline-hidden appearance-none cursor-pointer hover:border-slate-300 transition"
-                >
-                  <option value="2026–27">2026–27</option>
-                  <option value="2025–26">2025–26</option>
-                  <option value="2024–25">2024–25</option>
-                </select>
-                <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
-                  keyboard_arrow_down
-                </span>
-              </div>
+              <ThemedSelect
+                value={session}
+                onChange={(val) => setSession(val)}
+                options={['2026–27', '2025–26', '2024–25']}
+                className="w-full h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs hover:border-slate-300 transition"
+              />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Billing Month
               </label>
-              <div className="relative">
-                <select
-                  value={billingMonth}
-                  onChange={(e) => setBillingMonth(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-slate-200 bg-white pl-3.5 pr-10 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:border-blue-500 focus:outline-hidden appearance-none cursor-pointer hover:border-slate-300 transition"
-                >
-                  {MONTH_OPTIONS.map((m) => (
-                    <option key={m.value} value={m.value}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-                <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
-                  keyboard_arrow_down
-                </span>
-              </div>
+              <ThemedSelect
+                value={billingMonth}
+                onChange={(val) => setBillingMonth(val)}
+                options={MONTH_OPTIONS}
+                className="w-full h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs hover:border-slate-300 transition"
+              />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Class
               </label>
-              <div className="relative">
-                <select
-                  value={selectedClass}
-                  onChange={(e) => {
-                    setSelectedClass(e.target.value)
-                    setSelectedSection('All Sections')
-                  }}
-                  className="w-full h-11 rounded-xl border border-slate-200 bg-white pl-3.5 pr-10 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:border-blue-500 focus:outline-hidden appearance-none cursor-pointer hover:border-slate-300 transition"
-                >
-                  <option value="All Classes">All Classes</option>
-                  {availableClasses.map((cls) => {
-                    const displayName = cls.startsWith('Class ') ? cls : `Class ${cls}`
-                    return (
-                      <option key={cls} value={cls}>
-                        {displayName}
-                      </option>
-                    )
-                  })}
-                </select>
-                <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
-                  keyboard_arrow_down
-                </span>
-              </div>
+              <ThemedSelect
+                value={selectedClass}
+                onChange={(val) => {
+                  setSelectedClass(val)
+                  setSelectedSection('All Sections')
+                }}
+                options={[
+                  { value: 'All Classes', label: 'All Classes' },
+                  ...availableClasses.map((cls) => ({
+                    value: cls,
+                    label: cls.startsWith('Class ') ? cls : `Class ${cls}`,
+                  })),
+                ]}
+                className="w-full h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs hover:border-slate-300 transition"
+              />
             </div>
-          </div>
 
-          {/* Row 2: Section, Due Date */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Section
               </label>
-              <div className="relative">
-                <select
-                  value={selectedSection}
-                  onChange={(e) => setSelectedSection(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-slate-200 bg-white pl-3.5 pr-10 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:border-blue-500 focus:outline-hidden appearance-none cursor-pointer hover:border-slate-300 transition"
-                >
-                  <option value="All Sections">All Sections</option>
-                  {availableSections.map((sec) => (
-                    <option key={sec} value={sec}>
-                      Section {sec}
-                    </option>
-                  ))}
-                </select>
-                <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
-                  keyboard_arrow_down
-                </span>
-              </div>
+              <ThemedSelect
+                value={selectedSection}
+                onChange={(val) => setSelectedSection(val)}
+                options={[
+                  { value: 'All Sections', label: 'All Sections' },
+                  ...availableSections.map((sec) => ({
+                    value: sec,
+                    label: `Section ${sec}`,
+                  })),
+                ]}
+                className="w-full h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs hover:border-slate-300 transition"
+              />
             </div>
 
             <div>
@@ -1002,11 +971,10 @@ function Bills({ onCollectFee }) {
                 Due Date
               </label>
               <div className="relative">
-                <input
-                  type="date"
+                <ThemedDatePicker
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:border-blue-500 focus:outline-hidden cursor-pointer hover:border-slate-300 transition"
+                  className="w-full h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs cursor-pointer hover:border-slate-300"
                 />
               </div>
             </div>
@@ -1199,14 +1167,11 @@ function Bills({ onCollectFee }) {
           <div>
             <div className="flex items-center gap-2.5">
               <span className="material-symbols-outlined text-[22px] text-slate-700">receipt_long</span>
-              <h2 className="text-lg font-black text-[#0f1e36] tracking-tight">Generated Monthly Bills & Invoices</h2>
+              <h2 className="text-base sm:text-lg font-bold text-[#0f1e36] tracking-tight">Generated Monthly Bills & Invoices</h2>
               <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700 border border-blue-100">
                 {actualDbBills.length} Total Bills
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-500 font-medium">
-              Real database fee bills generated for <span className="font-semibold text-slate-700">{billingMonth}</span> • <span className="font-semibold text-slate-700">{selectedClass}</span> ({selectedSection})
-            </p>
           </div>
 
           {/* Quick KPI stats */}
@@ -1301,18 +1266,6 @@ function Bills({ onCollectFee }) {
               </span>
               Refresh
             </button>
-
-            {actualDbBills.length > 0 && (
-              <button
-                type="button"
-                onClick={download6In1SheetPDF}
-                disabled={downloadingPdf}
-                className="h-9 px-3.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-800 flex items-center gap-1.5 shadow-2xs transition cursor-pointer disabled:opacity-50"
-              >
-                <span className="material-symbols-outlined text-[16px] text-emerald-700">download</span>
-                {downloadingPdf ? 'Exporting...' : 'Batch PDF (6-in-1)'}
-              </button>
-            )}
           </div>
         </div>
 
@@ -1445,49 +1398,42 @@ function Bills({ onCollectFee }) {
 
                       {/* Actions */}
                       <td className="py-3 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          {/* View Slip */}
-                          <button
-                            type="button"
-                            onClick={() => setSelectedBillForModal(bill)}
-                            className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition cursor-pointer"
-                            title="View / Print Invoice Slip"
-                          >
-                            <span className="material-symbols-outlined text-[18px]">visibility</span>
-                          </button>
-
-                          {/* Download PDF */}
-                          <button
-                            type="button"
-                            onClick={() => handleDownloadSinglePdf(bill)}
-                            disabled={downloadingSinglePdf}
-                            className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer disabled:opacity-50"
-                            title="Download Single Bill Slip PDF"
-                          >
-                            <span className="material-symbols-outlined text-[18px]">download</span>
-                          </button>
-
-                          {/* Collect Fee Button (if unpaid) */}
-                          {!isPaid && onCollectFee && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onCollectFee({
+                        <TableActionMenu
+                          items={[
+                            {
+                              key: 'view',
+                              label: 'View / Print Slip',
+                              icon: 'visibility',
+                              tone: 'sky',
+                              onClick: () => setSelectedBillForModal(bill),
+                            },
+                            {
+                              key: 'download',
+                              label: downloadingSinglePdf ? 'Downloading PDF...' : 'Download PDF',
+                              icon: downloadingSinglePdf ? 'sync' : 'download',
+                              spinning: downloadingSinglePdf,
+                              tone: 'blue',
+                              disabled: downloadingSinglePdf,
+                              onClick: () => handleDownloadSinglePdf(bill),
+                            },
+                            {
+                              key: 'collect',
+                              label: 'Collect Fee',
+                              icon: 'point_of_sale',
+                              tone: 'emerald',
+                              dividerBefore: true,
+                              hidden: isPaid || !onCollectFee,
+                              onClick: () =>
+                                onCollectFee?.({
                                   class: studentClass,
                                   section: section,
                                   roll_number: rollNo,
                                   month: billingMonth,
                                   net_payable: netPayable,
-                                })
-                              }}
-                              className="ml-1 inline-flex items-center gap-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 text-[11px] font-bold shadow-2xs transition cursor-pointer active:scale-95"
-                              title="Collect fee for this student in Pay Counter"
-                            >
-                              <span className="material-symbols-outlined text-[14px]">point_of_sale</span>
-                              Collect
-                            </button>
-                          )}
-                        </div>
+                                }),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   )
@@ -1573,11 +1519,11 @@ function Bills({ onCollectFee }) {
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Select Month to Close (YYYY-MM)
                 </label>
-                <input
-                  type="month"
+                <ThemedDatePicker
+                  mode="month"
                   value={closeMonthTarget}
                   onChange={(e) => setCloseMonthTarget(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-[#0f1e36] shadow-2xs focus:border-slate-400 focus:outline-none cursor-pointer"
+                  className="w-full h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-[#0f1e36] shadow-2xs hover:border-slate-300 cursor-pointer"
                 />
               </div>
 
@@ -1672,13 +1618,6 @@ function Bills({ onCollectFee }) {
                 Official CBSE formatted school fee invoice slip
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedBillForModal(null)}
-                  className="h-9 px-4 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
-                >
-                  Close
-                </button>
                 <button
                   type="button"
                   onClick={() => handleDownloadSinglePdf(selectedBillForModal)}

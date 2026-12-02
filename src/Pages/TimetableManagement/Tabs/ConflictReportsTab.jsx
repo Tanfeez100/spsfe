@@ -151,33 +151,33 @@ export default function ConflictReportsTab({
         <div className="space-y-4">
           
           {/* Summary Metric Counters */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
                 Teacher Double-Bookings
               </span>
-              <div className="text-2xl font-black text-rose-600">
+              <div className="text-lg sm:text-xl font-bold text-rose-600">
                 {teacherConflictsCount}
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5">Simultaneous classroom collisions</p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
                 Class Double-Bookings
               </span>
-              <div className="text-2xl font-black text-rose-600">
+              <div className="text-lg sm:text-xl font-bold text-rose-600">
                 {classConflictsCount}
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5">Two subjects in same period</p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
                 Room Allocation Collisions
               </span>
-              <div className="text-2xl font-black text-amber-600">
+              <div className="text-lg sm:text-xl font-bold text-amber-600">
                 {roomConflictsCount}
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5">Overbooked physical classrooms</p>

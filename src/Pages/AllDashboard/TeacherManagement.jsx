@@ -16,6 +16,9 @@ import { uploadSingleImage } from '../../Api/megaImages'
 import { getClassesWithSections } from '../../Api/classes'
 import { CLASS_OPTIONS, normalizeSchoolClass, sortSchoolClasses } from '../../constants/schoolOptions'
 import StaffBatchIdCardGenerator from '../../Components/Teacher/StaffBatchIdCardGenerator'
+import ThemedDatePicker from '../../Components/ThemedDatePicker'
+import ThemedSelect from '../../Components/ThemedSelect'
+import TableActionMenu from '../../Components/TableActionMenu'
 
 
 const toTeacherRow = (teacher) => {
@@ -922,6 +925,10 @@ function TeacherManagement() {
   const handleAssignSubmit = async (e) => {
     e.preventDefault()
     if (!assigningTeacher) return
+    if (!assignForm.class) {
+      setError('Please select a class to assign')
+      return
+    }
     try {
       await assignTeacherToClass(assigningTeacher.id, assignForm)
       setSuccess('Class assigned to faculty successfully!')
@@ -958,67 +965,70 @@ function TeacherManagement() {
   return (
     <div className="space-y-6">
 
-      {/* 1. TOP HEADER & BREADCRUMB */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* 1. TOP HEADER & ACTION BAR */}
+      <div className="space-y-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            SPS / SCHOOL OPERATIONS / TEACHERS
-          </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0f1e36]">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Faculty Management
           </h1>
-          <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-normal">
-            Manage teaching staff credentials, timetable allocation, salaries, and daily presence.
-          </p>
         </div>
 
-        {/* Top Right Action Buttons matching Canva */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={handleOpenAddModal}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B192C] px-4 py-2.5 text-xs font-bold text-white shadow-2xs hover:bg-slate-800 transition-colors"
-          >
-            <span className="material-symbols-outlined text-base">add</span>
-            <span>Add Faculty Member</span>
-          </button>
+        {/* Single Row Action Bar matching dashboard theme */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-xs overflow-hidden">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+            <button
+              type="button"
+              onClick={handleOpenAddModal}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#132c4e] hover:bg-[#0f1e36] px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition-all shrink-0 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-base text-white">add</span>
+              <span>Add Faculty Member</span>
+            </button>
 
-          <button
-            onClick={() => setIsStaffBatchIdModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition-colors cursor-pointer"
-            title="Generate, Batch Print & Individual Print Faculty ID Cards"
-          >
-            <span className="material-symbols-outlined text-base text-slate-500">badge</span>
-            <span>Faculty ID Cards</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setIsStaffBatchIdModalOpen(true)}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all shrink-0 cursor-pointer"
+              title="Generate, Batch Print & Individual Print Faculty ID Cards"
+            >
+              <span className="material-symbols-outlined text-base text-slate-400">badge</span>
+              <span>Faculty ID Cards</span>
+            </button>
 
-          <button
-            onClick={() => alert('Staff Substitution Planner: All periods covered today')}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition-colors"
-          >
-            <span className="material-symbols-outlined text-base text-slate-500">calendar_month</span>
-            <span>Substitution Planner</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => alert('Staff Substitution Planner: All periods covered today')}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all shrink-0 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-base text-slate-400">calendar_month</span>
+              <span>Substitution Planner</span>
+            </button>
 
-          <button
-            onClick={handleExportRoster}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition-colors"
-          >
-            <span className="material-symbols-outlined text-base text-slate-500">download</span>
-            <span>Export Roster PDF</span>
-          </button>
+            <button
+              type="button"
+              onClick={handleExportRoster}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all shrink-0 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-base text-slate-400">download</span>
+              <span>Export Roster PDF</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {/* 2. METRIC CARDS ROW (4 Cards matching Canva mockup) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Card 1: Total Faculty */}
-        <div className="rounded-2xl border border-blue-100 bg-[#f0f6ff]/80 p-5 shadow-2xs flex items-start gap-3.5">
-          <div className="h-10 w-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-xl">groups</span>
+        <div
+          className="rounded-2xl border border-slate-200/80 p-4 shadow-xs flex items-start gap-3.5"
+          style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(239, 246, 255, 0.85) 100%)' }}
+        >
+          <div className="h-9 w-9 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[19px]">groups</span>
           </div>
           <div className="min-w-0">
-            <span className="text-xs font-bold text-slate-700 block">Total Faculty</span>
-            <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-0.5 tracking-tight">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block">Total Faculty</span>
+            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5 tracking-tight">
               {stats.total}
             </p>
             <p className="text-[11px] font-medium text-slate-400 mt-1">
@@ -1028,13 +1038,16 @@ function TeacherManagement() {
         </div>
 
         {/* Card 2: Present Today */}
-        <div className="rounded-2xl border border-emerald-100 bg-[#f0fdf4]/80 p-5 shadow-2xs flex items-start gap-3.5">
-          <div className="h-10 w-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-xl">how_to_reg</span>
+        <div
+          className="rounded-2xl border border-slate-200/80 p-4 shadow-xs flex items-start gap-3.5"
+          style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(236, 253, 245, 0.85) 100%)' }}
+        >
+          <div className="h-9 w-9 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[19px]">how_to_reg</span>
           </div>
           <div className="min-w-0">
-            <span className="text-xs font-bold text-slate-700 block">Present Today</span>
-            <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-0.5 tracking-tight">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block">Present Today</span>
+            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5 tracking-tight">
               {stats.present}
             </p>
             <p className="text-[11px] font-medium text-slate-400 mt-1">
@@ -1044,13 +1057,16 @@ function TeacherManagement() {
         </div>
 
         {/* Card 3: On Leave */}
-        <div className="rounded-2xl border border-amber-100 bg-[#fffbeb]/80 p-5 shadow-2xs flex items-start gap-3.5">
-          <div className="h-10 w-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-xl">calendar_today</span>
+        <div
+          className="rounded-2xl border border-slate-200/80 p-4 shadow-xs flex items-start gap-3.5"
+          style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(255, 251, 235, 0.85) 100%)' }}
+        >
+          <div className="h-9 w-9 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[19px]">calendar_today</span>
           </div>
           <div className="min-w-0">
-            <span className="text-xs font-bold text-slate-700 block">On Leave</span>
-            <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-0.5 tracking-tight">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block">On Leave</span>
+            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5 tracking-tight">
               {stats.onLeave}
             </p>
             <p className="text-[11px] font-medium text-slate-400 mt-1">
@@ -1060,13 +1076,16 @@ function TeacherManagement() {
         </div>
 
         {/* Card 4: Departments */}
-        <div className="rounded-2xl border border-purple-100 bg-[#faf5ff]/80 p-5 shadow-2xs flex items-start gap-3.5">
-          <div className="h-10 w-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-xl">domain</span>
+        <div
+          className="rounded-2xl border border-slate-200/80 p-4 shadow-xs flex items-start gap-3.5"
+          style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(250, 245, 255, 0.85) 100%)' }}
+        >
+          <div className="h-9 w-9 rounded-xl bg-purple-50 border border-purple-100 text-purple-600 flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[19px]">domain</span>
           </div>
           <div className="min-w-0">
-            <span className="text-xs font-bold text-slate-700 block">Departments</span>
-            <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-0.5 tracking-tight">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block">Departments</span>
+            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5 tracking-tight">
               {stats.departments}
             </p>
             <p className="text-[11px] font-medium text-slate-400 mt-1 truncate">
@@ -1094,29 +1113,33 @@ function TeacherManagement() {
           </div>
 
           {/* Staff Category Filter */}
-          <select
-            value={staffTypeFilter}
-            onChange={(e) => setStaffTypeFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0B192C] cursor-pointer shadow-2xs"
-          >
-            <option value="all">All Staff</option>
-            <option value="teaching">Teaching Faculty</option>
-            <option value="non_teaching">Non-Teaching Staff</option>
-          </select>
+          <div className="w-40">
+            <ThemedSelect
+              portal
+              value={staffTypeFilter}
+              onChange={(val) => setStaffTypeFilter(val)}
+              options={[
+                { value: 'all', label: 'All Staff' },
+                { value: 'teaching', label: 'Teaching Faculty' },
+                { value: 'non_teaching', label: 'Non-Teaching Staff' },
+              ]}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:border-slate-300 transition shadow-2xs"
+            />
+          </div>
 
           {/* Department Dropdown */}
-          <select
-            value={departmentFilter}
-            onChange={(e) => setDepartmentFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0B192C] cursor-pointer shadow-2xs"
-          >
-            <option value="all">All Departments</option>
-            {uniqueDepartments.map((dept) => (
-              <option key={dept} value={dept}>
-                {dept}
-              </option>
-            ))}
-          </select>
+          <div className="w-44">
+            <ThemedSelect
+              portal
+              value={departmentFilter}
+              onChange={(val) => setDepartmentFilter(val)}
+              options={[
+                { value: 'all', label: 'All Departments' },
+                ...uniqueDepartments.map((dept) => ({ value: dept, label: dept })),
+              ]}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:border-slate-300 transition shadow-2xs"
+            />
+          </div>
 
           {/* Segmented View Toggle: Grid / Table */}
           <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-xs shadow-2xs">
@@ -1378,59 +1401,57 @@ function TeacherManagement() {
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-2.5">
-                          <button
-                            onClick={() => handleOpenEditModal(teacher)}
-                            className="text-xs font-bold text-indigo-700 hover:text-indigo-900 hover:underline flex items-center gap-0.5"
-                            title="Edit Profile & Documents"
-                          >
-                            <span className="material-symbols-outlined text-sm">edit</span>
-                            <span>Edit</span>
-                          </button>
-                          <span className="text-slate-300">|</span>
-                          <button
-                            onClick={() => setSelectedTeacherProfile(teacher)}
-                            className="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline"
-                          >
-                            Profile
-                          </button>
-                          {teacher.staffType !== 'non_teaching' && (
-                            <>
-                              <span className="text-slate-300">|</span>
-                              <button
-                                onClick={() => {
-                                  setAssigningTeacher(teacher)
-                                  setAssignForm({
-                                    class: teacher.assignedClass || 'Nursery',
-                                    section: teacher.assignedSection || 'A',
-                                    academic_year: teacher.academicYear || getDefaultAcademicYear()
-                                  })
-                                }}
-                                className="text-xs font-semibold text-[#1e40af] hover:underline"
-                              >
-                                Timetable
-                              </button>
-                            </>
-                          )}
-                          <span className="text-slate-300">|</span>
-                          <button
-                            onClick={() => handleOpenResetPassword(teacher)}
-                            className="text-xs font-bold text-amber-700 hover:text-amber-900 hover:underline flex items-center gap-1"
-                            title="Direct Password Reset (with Double-Check Confirmation)"
-                          >
-                            <span className="material-symbols-outlined text-sm">lock_reset</span>
-                            <span>Reset</span>
-                          </button>
-                          <span className="text-slate-300">|</span>
-                          <button
-                            onClick={() => setDeletingTeacher(teacher)}
-                            className="text-xs font-bold text-rose-600 hover:text-rose-800 hover:underline flex items-center gap-0.5"
-                            title="Remove faculty member"
-                          >
-                            <span className="material-symbols-outlined text-sm">delete</span>
-                            <span>Remove</span>
-                          </button>
-                        </div>
+                        <TableActionMenu
+                          items={[
+                            {
+                              key: 'edit',
+                              label: 'Edit',
+                              icon: 'edit',
+                              tone: 'blue',
+                              onClick: () => handleOpenEditModal(teacher),
+                            },
+                            {
+                              key: 'profile',
+                              label: 'Profile',
+                              icon: 'person',
+                              tone: 'slate',
+                              onClick: () => setSelectedTeacherProfile(teacher),
+                            },
+                            ...(teacher.staffType !== 'non_teaching'
+                              ? [
+                                  {
+                                    key: 'timetable',
+                                    label: 'Timetable',
+                                    icon: 'calendar_month',
+                                    tone: 'blue',
+                                    onClick: () => {
+                                      setAssigningTeacher(teacher)
+                                      setAssignForm({
+                                        class: teacher.assignedClass || 'Nursery',
+                                        section: teacher.assignedSection || 'A',
+                                        academic_year: teacher.academicYear || getDefaultAcademicYear(),
+                                      })
+                                    },
+                                  },
+                                ]
+                              : []),
+                            {
+                              key: 'reset',
+                              label: 'Reset Password',
+                              icon: 'lock_reset',
+                              tone: 'amber',
+                              onClick: () => handleOpenResetPassword(teacher),
+                            },
+                            {
+                              key: 'remove',
+                              label: 'Remove',
+                              icon: 'delete',
+                              tone: 'rose',
+                              dividerBefore: true,
+                              onClick: () => setDeletingTeacher(teacher),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   ))
@@ -1622,13 +1643,12 @@ function TeacherManagement() {
                         Date of Birth (DOB) <span className="text-rose-500">*</span>
                       </label>
                       <div className="sm:col-span-2">
-                        <input
-                          type="date"
+                        <ThemedDatePicker
                           name="date_of_birth"
                           value={formData.date_of_birth}
                           onChange={handleChange}
                           required
-                          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white"
+                          className="w-full h-9 rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 bg-white"
                         />
                       </div>
                     </div>
@@ -1639,16 +1659,14 @@ function TeacherManagement() {
                         Gender
                       </label>
                       <div className="sm:col-span-2">
-                        <select
+                        <ThemedSelect
+                          portal
                           name="gender"
                           value={formData.gender}
                           onChange={handleChange}
-                          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                        >
-                          <option value="Male">Male</option>
-                          <option value="Female">Female</option>
-                          <option value="Other">Other</option>
-                        </select>
+                          options={['Male', 'Female', 'Other']}
+                          className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                        />
                       </div>
                     </div>
 
@@ -1701,29 +1719,29 @@ function TeacherManagement() {
                         Teaching Role <span className="text-rose-500">*</span>
                       </label>
                       <div className="sm:col-span-2">
-                        <select
-                          name="role_title"
+                        <ThemedSelect
+                          portal
                           value={formData.role_title}
-                          onChange={(e) => {
-                            const newRole = e.target.value
+                          onChange={(newRole) => {
                             setFormData((prev) => ({
                               ...prev,
                               role_title: newRole,
                               designation: `${newRole} ${prev.subject || 'Mathematics'}`,
                             }))
                           }}
-                          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                        >
-                          <option value="PGT">PGT (Class 11-12)</option>
-                          <option value="TGT">TGT (Class 6-10)</option>
-                          <option value="PRT">PRT (Primary Class 1-5)</option>
-                          <option value="Nursery Teacher">Nursery / Pre-Primary Teacher</option>
-                          <option value="Activity Teacher">Activity / Sports Teacher</option>
-                          <option value="Computer Teacher">Computer / ICT Teacher</option>
-                          <option value="Headmistress">Headmistress / In-Charge</option>
-                          <option value="Principal">Principal / Vice Principal</option>
-                          <option value="Special Educator">Special Educator</option>
-                        </select>
+                          options={[
+                            { value: 'PGT', label: 'PGT (Class 11-12)' },
+                            { value: 'TGT', label: 'TGT (Class 6-10)' },
+                            { value: 'PRT', label: 'PRT (Primary Class 1-5)' },
+                            { value: 'Nursery Teacher', label: 'Nursery / Pre-Primary Teacher' },
+                            { value: 'Activity Teacher', label: 'Activity / Sports Teacher' },
+                            { value: 'Computer Teacher', label: 'Computer / ICT Teacher' },
+                            { value: 'Headmistress', label: 'Headmistress / In-Charge' },
+                            { value: 'Principal', label: 'Principal / Vice Principal' },
+                            { value: 'Special Educator', label: 'Special Educator' },
+                          ]}
+                          className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                        />
                       </div>
                     </div>
 
@@ -1733,11 +1751,10 @@ function TeacherManagement() {
                         Primary Subject <span className="text-rose-500">*</span>
                       </label>
                       <div className="sm:col-span-2">
-                        <select
-                          name="subject"
+                        <ThemedSelect
+                          portal
                           value={formData.subject}
-                          onChange={(e) => {
-                            const newSub = e.target.value
+                          onChange={(newSub) => {
                             setFormData((prev) => ({
                               ...prev,
                               subject: newSub,
@@ -1745,24 +1762,25 @@ function TeacherManagement() {
                               designation: `${prev.role_title || 'TGT'} ${newSub}`,
                             }))
                           }}
-                          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                        >
-                          <option value="Mathematics">Mathematics</option>
-                          <option value="Science">Science / EVS</option>
-                          <option value="Physics">Physics</option>
-                          <option value="Chemistry">Chemistry</option>
-                          <option value="Biology">Biology</option>
-                          <option value="English">English</option>
-                          <option value="Hindi">Hindi</option>
-                          <option value="Social Science">Social Science</option>
-                          <option value="Computer Science">Computer Science / IT</option>
-                          <option value="Physical Education">Physical Education</option>
-                          <option value="Art & Craft">Art & Craft / Music</option>
-                          <option value="Sanskrit">Sanskrit</option>
-                          <option value="Urdu">Urdu</option>
-                          <option value="Commerce">Commerce / Accountancy</option>
-                          <option value="All Subjects">All Subjects (Primary)</option>
-                        </select>
+                          options={[
+                            { value: 'Mathematics', label: 'Mathematics' },
+                            { value: 'Science', label: 'Science / EVS' },
+                            { value: 'Physics', label: 'Physics' },
+                            { value: 'Chemistry', label: 'Chemistry' },
+                            { value: 'Biology', label: 'Biology' },
+                            { value: 'English', label: 'English' },
+                            { value: 'Hindi', label: 'Hindi' },
+                            { value: 'Social Science', label: 'Social Science' },
+                            { value: 'Computer Science', label: 'Computer Science / IT' },
+                            { value: 'Physical Education', label: 'Physical Education' },
+                            { value: 'Art & Craft', label: 'Art & Craft / Music' },
+                            { value: 'Sanskrit', label: 'Sanskrit' },
+                            { value: 'Urdu', label: 'Urdu' },
+                            { value: 'Commerce', label: 'Commerce / Accountancy' },
+                            { value: 'All Subjects', label: 'All Subjects (Primary)' },
+                          ]}
+                          className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                        />
                       </div>
                     </div>
 
@@ -1772,20 +1790,22 @@ function TeacherManagement() {
                         Department
                       </label>
                       <div className="sm:col-span-2">
-                        <select
+                        <ThemedSelect
+                          portal
                           name="department"
                           value={formData.department}
                           onChange={handleChange}
-                          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                        >
-                          <option value="Mathematics">Mathematics</option>
-                          <option value="Science">Science</option>
-                          <option value="Languages">Languages</option>
-                          <option value="Social Science">Social Science</option>
-                          <option value="Commerce">Commerce</option>
-                          <option value="Primary Wing">Primary Wing</option>
-                          <option value="Pre-Primary">Pre-Primary</option>
-                        </select>
+                          options={[
+                            'Mathematics',
+                            'Science',
+                            'Languages',
+                            'Social Science',
+                            'Commerce',
+                            'Primary Wing',
+                            'Pre-Primary',
+                          ]}
+                          className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                        />
                       </div>
                     </div>
                   </div>
@@ -1802,23 +1822,24 @@ function TeacherManagement() {
                         Highest Qualification <span className="text-rose-500">*</span>
                       </label>
                       <div className="sm:col-span-2">
-                        <select
+                        <ThemedSelect
+                          portal
                           name="highest_qualification"
                           value={formData.highest_qualification}
                           onChange={handleChange}
-                          required
-                          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                        >
-                          <option value="" disabled>-- Select Highest Qualification --</option>
-                          <option value="10th (Matriculation)">10th (Matriculation)</option>
-                          <option value="12th (Intermediate / 10+2)">12th (Intermediate / 10+2)</option>
-                          <option value="Diploma">Diploma</option>
-                          <option value="Bachelor's Degree (Graduate)">Bachelor's Degree (Graduate - B.A, B.Sc, B.Com, B.Tech, etc.)</option>
-                          <option value="Master's Degree (Post Graduate)">Master's Degree (Post Graduate - M.A, M.Sc, M.Com, M.Tech, etc.)</option>
-                          <option value="M.Phil">M.Phil</option>
-                          <option value="Ph.D / Doctorate">Ph.D / Doctorate</option>
-                          <option value="Other">Other</option>
-                        </select>
+                          placeholder="-- Select Highest Qualification --"
+                          options={[
+                            { value: '10th (Matriculation)', label: '10th (Matriculation)' },
+                            { value: '12th (Intermediate / 10+2)', label: '12th (Intermediate / 10+2)' },
+                            { value: 'Diploma', label: 'Diploma' },
+                            { value: "Bachelor's Degree (Graduate)", label: "Bachelor's Degree (Graduate - B.A, B.Sc, B.Com, B.Tech, etc.)" },
+                            { value: "Master's Degree (Post Graduate)", label: "Master's Degree (Post Graduate - M.A, M.Sc, M.Com, M.Tech, etc.)" },
+                            { value: 'M.Phil', label: 'M.Phil' },
+                            { value: 'Ph.D / Doctorate', label: 'Ph.D / Doctorate' },
+                            { value: 'Other', label: 'Other' },
+                          ]}
+                          className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                        />
                       </div>
                     </div>
 
@@ -1904,23 +1925,25 @@ function TeacherManagement() {
                         <p className="text-[10.5px] text-gray-400 mt-0.5">B.Ed, D.El.Ed, NTT etc. (Optional)</p>
                       </div>
                       <div className="sm:col-span-2">
-                        <select
+                        <ThemedSelect
+                          portal
                           name="professional_qualification"
                           value={formData.professional_qualification}
                           onChange={handleChange}
-                          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                        >
-                          <option value="">None / Not Applicable</option>
-                          <option value="B.Ed (Bachelor of Education)">B.Ed (Bachelor of Education)</option>
-                          <option value="D.El.Ed (Diploma in Elementary Education)">D.El.Ed (Diploma in Elementary Education)</option>
-                          <option value="B.El.Ed (Bachelor of Elementary Education)">B.El.Ed (Bachelor of Elementary Education)</option>
-                          <option value="M.Ed (Master of Education)">M.Ed (Master of Education)</option>
-                          <option value="NTT (Nursery Teacher Training)">NTT (Nursery Teacher Training)</option>
-                          <option value="B.P.Ed / D.P.Ed (Physical Education)">B.P.Ed / D.P.Ed (Physical Education)</option>
-                          <option value="CTET / STET Qualified">CTET / STET Qualified</option>
-                          <option value="NET / SLET Qualified">NET / SLET Qualified</option>
-                          <option value="Other">Other Professional Qualification</option>
-                        </select>
+                          options={[
+                            { value: '', label: 'None / Not Applicable' },
+                            { value: 'B.Ed (Bachelor of Education)', label: 'B.Ed (Bachelor of Education)' },
+                            { value: 'D.El.Ed (Diploma in Elementary Education)', label: 'D.El.Ed (Diploma in Elementary Education)' },
+                            { value: 'B.El.Ed (Bachelor of Elementary Education)', label: 'B.El.Ed (Bachelor of Elementary Education)' },
+                            { value: 'M.Ed (Master of Education)', label: 'M.Ed (Master of Education)' },
+                            { value: 'NTT (Nursery Teacher Training)', label: 'NTT (Nursery Teacher Training)' },
+                            { value: 'B.P.Ed / D.P.Ed (Physical Education)', label: 'B.P.Ed / D.P.Ed (Physical Education)' },
+                            { value: 'CTET / STET Qualified', label: 'CTET / STET Qualified' },
+                            { value: 'NET / SLET Qualified', label: 'NET / SLET Qualified' },
+                            { value: 'Other', label: 'Other Professional Qualification' },
+                          ]}
+                          className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                        />
                       </div>
                     </div>
 
@@ -2334,13 +2357,12 @@ function TeacherManagement() {
                         Date of Birth (DOB) <span className="text-rose-500">*</span>
                       </label>
                       <div className="sm:col-span-2">
-                        <input
-                          type="date"
+                        <ThemedDatePicker
                           name="date_of_birth"
                           value={formData.date_of_birth}
                           onChange={handleChange}
                           required
-                          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white"
+                          className="w-full h-9 rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 bg-white"
                         />
                       </div>
                     </div>
@@ -2351,16 +2373,14 @@ function TeacherManagement() {
                         Gender
                       </label>
                       <div className="sm:col-span-2">
-                        <select
+                        <ThemedSelect
+                          portal
                           name="gender"
                           value={formData.gender}
                           onChange={handleChange}
-                          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                        >
-                          <option value="Male">Male</option>
-                          <option value="Female">Female</option>
-                          <option value="Other">Other</option>
-                        </select>
+                          options={['Male', 'Female', 'Other']}
+                          className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                        />
                       </div>
                     </div>
 
@@ -2387,25 +2407,26 @@ function TeacherManagement() {
                         Designation <span className="text-rose-500">*</span>
                       </label>
                       <div className="sm:col-span-2">
-                        <select
+                        <ThemedSelect
+                          portal
                           name="designation"
                           value={formData.designation}
                           onChange={handleChange}
-                          required
-                          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                        >
-                          <option value="Peon / Office Attendant">Peon / Office Attendant</option>
-                          <option value="Cleaner / Sweeper">Cleaner / Sweeper / Housekeeping</option>
-                          <option value="Driver (Bus / Van)">Driver (School Bus / Van)</option>
-                          <option value="Bus Conductor / Helper">Bus Conductor / Helper</option>
-                          <option value="Security Guard">Security Guard / Watchman</option>
-                          <option value="Gardener (Mali)">Gardener (Mali)</option>
-                          <option value="Cook / Kitchen Staff">Cook / Kitchen Staff</option>
-                          <option value="Lab Attendant">Lab Attendant</option>
-                          <option value="Electrician / Maintenance">Electrician / Maintenance Staff</option>
-                          <option value="Office Clerk / Assistant">Office Clerk / Assistant</option>
-                          <option value="Other Support Staff">Other Support Staff</option>
-                        </select>
+                          options={[
+                            { value: 'Peon / Office Attendant', label: 'Peon / Office Attendant' },
+                            { value: 'Cleaner / Sweeper', label: 'Cleaner / Sweeper / Housekeeping' },
+                            { value: 'Driver (Bus / Van)', label: 'Driver (School Bus / Van)' },
+                            { value: 'Bus Conductor / Helper', label: 'Bus Conductor / Helper' },
+                            { value: 'Security Guard', label: 'Security Guard / Watchman' },
+                            { value: 'Gardener (Mali)', label: 'Gardener (Mali)' },
+                            { value: 'Cook / Kitchen Staff', label: 'Cook / Kitchen Staff' },
+                            { value: 'Lab Attendant', label: 'Lab Attendant' },
+                            { value: 'Electrician / Maintenance', label: 'Electrician / Maintenance Staff' },
+                            { value: 'Office Clerk / Assistant', label: 'Office Clerk / Assistant' },
+                            { value: 'Other Support Staff', label: 'Other Support Staff' },
+                          ]}
+                          className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                        />
                       </div>
                     </div>
 
@@ -3094,13 +3115,6 @@ function TeacherManagement() {
                     <span className="material-symbols-outlined text-sm text-slate-600">edit</span>
                     <span>Edit Profile</span>
                   </button>
-
-                  <button
-                    onClick={() => setSelectedTeacherProfile(null)}
-                    className="px-4 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
-                  >
-                    Close
-                  </button>
                 </div>
               </div>
             </div>
@@ -3135,32 +3149,32 @@ function TeacherManagement() {
             <form onSubmit={handleAssignSubmit} className="space-y-3 text-xs">
               <div>
                 <label className="block text-slate-700 font-bold mb-1">Class to Assign</label>
-                <select
+                <ThemedSelect
+                  portal
                   value={assignForm.class}
-                  onChange={(e) => setAssignForm((prev) => ({ ...prev, class: e.target.value }))}
-                  required
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-800 focus:outline-none"
-                >
-                  <option value="">Select class</option>
-                  {CLASS_OPTIONS.map((c) => (
-                    <option key={c} value={c}>
-                      {['Nursery', 'LKG', 'UKG'].includes(c) ? c : `Class ${c}`}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setAssignForm((prev) => ({ ...prev, class: val }))}
+                  placeholder="Select class"
+                  options={CLASS_OPTIONS.map((c) => ({
+                    value: c,
+                    label: ['Nursery', 'LKG', 'UKG'].includes(c) ? c : `Class ${c}`,
+                  }))}
+                  className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+                />
               </div>
 
               <div>
                 <label className="block text-slate-700 font-bold mb-1">Section</label>
-                <select
+                <ThemedSelect
+                  portal
                   value={assignForm.section}
-                  onChange={(e) => setAssignForm((prev) => ({ ...prev, section: e.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-800 focus:outline-none"
-                >
-                  <option value="A">Section A</option>
-                  <option value="B">Section B</option>
-                  <option value="C">Section C</option>
-                </select>
+                  onChange={(val) => setAssignForm((prev) => ({ ...prev, section: val }))}
+                  options={[
+                    { value: 'A', label: 'Section A' },
+                    { value: 'B', label: 'Section B' },
+                    { value: 'C', label: 'Section C' },
+                  ]}
+                  className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+                />
               </div>
 
               <div>
@@ -3203,19 +3217,23 @@ function TeacherManagement() {
             className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl border border-slate-200 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="font-bold text-[#0f1e36] text-sm">Faculty Contact Details</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-[#0f1e36] text-sm">Faculty Contact Details</h3>
+              <button
+                type="button"
+                onClick={() => setContactTeacher(null)}
+                className="h-7 w-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center font-bold transition-colors cursor-pointer"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
             <div className="space-y-1.5 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl">
               <p><strong>Name:</strong> {contactTeacher.fullName}</p>
               <p><strong>Phone:</strong> {contactTeacher.mobile}</p>
               <p><strong>Email:</strong> {contactTeacher.email}</p>
               <p><strong>Department:</strong> {contactTeacher.department}</p>
             </div>
-            <button
-              onClick={() => setContactTeacher(null)}
-              className="w-full rounded-xl bg-[#132c4e] py-2 text-xs font-bold text-white"
-            >
-              Close
-            </button>
           </div>
         </div>
       )}
@@ -3714,13 +3732,12 @@ function TeacherManagement() {
                     Date of Birth (DOB) <span className="text-rose-500">*</span>
                   </label>
                   <div className="sm:col-span-2">
-                    <input
-                      type="date"
+                    <ThemedDatePicker
                       name="date_of_birth"
                       value={editFormData.date_of_birth || ''}
                       onChange={handleEditChange}
                       required
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white"
+                      className="w-full h-9 rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 bg-white"
                     />
                   </div>
                 </div>
@@ -3731,16 +3748,14 @@ function TeacherManagement() {
                     Gender
                   </label>
                   <div className="sm:col-span-2">
-                    <select
+                    <ThemedSelect
+                      portal
                       name="gender"
                       value={editFormData.gender || 'Male'}
                       onChange={handleEditChange}
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                    >
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                      <option value="Other">Other</option>
-                    </select>
+                      options={['Male', 'Female', 'Other']}
+                      className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                    />
                   </div>
                 </div>
 
@@ -3782,15 +3797,17 @@ function TeacherManagement() {
                     Duty Status
                   </label>
                   <div className="sm:col-span-2">
-                    <select
+                    <ThemedSelect
+                      portal
                       name="status"
                       value={editFormData.status || 'active'}
                       onChange={handleEditChange}
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                    >
-                      <option value="active">Present / Active</option>
-                      <option value="inactive">On Leave</option>
-                    </select>
+                      options={[
+                        { value: 'active', label: 'Present / Active' },
+                        { value: 'inactive', label: 'On Leave' },
+                      ]}
+                      className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                    />
                   </div>
                 </div>
               </div>
@@ -3807,21 +3824,23 @@ function TeacherManagement() {
                       Teaching Role <span className="text-rose-500">*</span>
                     </label>
                     <div className="sm:col-span-2">
-                      <select
+                      <ThemedSelect
+                        portal
                         name="role_title"
                         value={editFormData.role_title || ''}
                         onChange={handleEditChange}
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                      >
-                        <option value="PRT">PRT (Primary Teacher)</option>
-                        <option value="TGT">TGT (Trained Graduate Teacher)</option>
-                        <option value="PGT">PGT (Post Graduate Teacher)</option>
-                        <option value="HOD">HOD (Head of Department)</option>
-                        <option value="Coordinator">Coordinator</option>
-                        <option value="Vice Principal">Vice Principal</option>
-                        <option value="Principal">Principal</option>
-                        <option value="Other">Other</option>
-                      </select>
+                        options={[
+                          { value: 'PRT', label: 'PRT (Primary Teacher)' },
+                          { value: 'TGT', label: 'TGT (Trained Graduate Teacher)' },
+                          { value: 'PGT', label: 'PGT (Post Graduate Teacher)' },
+                          { value: 'HOD', label: 'HOD (Head of Department)' },
+                          { value: 'Coordinator', label: 'Coordinator' },
+                          { value: 'Vice Principal', label: 'Vice Principal' },
+                          { value: 'Principal', label: 'Principal' },
+                          { value: 'Other', label: 'Other' },
+                        ]}
+                        className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                      />
                     </div>
                   </div>
 
@@ -3830,25 +3849,27 @@ function TeacherManagement() {
                       Primary Subject <span className="text-rose-500">*</span>
                     </label>
                     <div className="sm:col-span-2">
-                      <select
+                      <ThemedSelect
+                        portal
                         name="subject"
                         value={editFormData.subject || ''}
                         onChange={handleEditChange}
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                      >
-                        <option value="Mathematics">Mathematics</option>
-                        <option value="Science (Physics, Chem, Bio)">Science (Physics, Chem, Bio)</option>
-                        <option value="English">English</option>
-                        <option value="Hindi">Hindi</option>
-                        <option value="Social Studies (History, Civics, Geog)">Social Studies (History, Civics, Geog)</option>
-                        <option value="Sanskrit">Sanskrit</option>
-                        <option value="Computer Science / IT">Computer Science / IT</option>
-                        <option value="Physical Education / Sports">Physical Education / Sports</option>
-                        <option value="Art & Craft">Art & Craft</option>
-                        <option value="Music / Dance">Music / Dance</option>
-                        <option value="EVS (Environmental Studies)">EVS (Environmental Studies)</option>
-                        <option value="General / All Subjects">General / All Subjects</option>
-                      </select>
+                        options={[
+                          'Mathematics',
+                          'Science (Physics, Chem, Bio)',
+                          'English',
+                          'Hindi',
+                          'Social Studies (History, Civics, Geog)',
+                          'Sanskrit',
+                          'Computer Science / IT',
+                          'Physical Education / Sports',
+                          'Art & Craft',
+                          'Music / Dance',
+                          'EVS (Environmental Studies)',
+                          'General / All Subjects',
+                        ]}
+                        className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                      />
                     </div>
                   </div>
 
@@ -3858,22 +3879,24 @@ function TeacherManagement() {
                       Highest Academic Degree
                     </label>
                     <div className="sm:col-span-2">
-                      <select
+                      <ThemedSelect
+                        portal
                         name="highest_qualification"
                         value={editFormData.highest_qualification || ''}
                         onChange={handleEditChange}
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                      >
-                        <option value="" disabled>-- Select Highest Qualification --</option>
-                        <option value="10th (Matriculation)">10th (Matriculation)</option>
-                        <option value="12th (Intermediate / 10+2)">12th (Intermediate / 10+2)</option>
-                        <option value="Diploma">Diploma</option>
-                        <option value="Bachelor's Degree (Graduate)">Bachelor's Degree (Graduate - B.A, B.Sc, B.Com, B.Tech, etc.)</option>
-                        <option value="Master's Degree (Post Graduate)">Master's Degree (Post Graduate - M.A, M.Sc, M.Com, M.Tech, etc.)</option>
-                        <option value="M.Phil">M.Phil</option>
-                        <option value="Ph.D / Doctorate">Ph.D / Doctorate</option>
-                        <option value="Other">Other</option>
-                      </select>
+                        placeholder="-- Select Highest Qualification --"
+                        options={[
+                          { value: '10th (Matriculation)', label: '10th (Matriculation)' },
+                          { value: '12th (Intermediate / 10+2)', label: '12th (Intermediate / 10+2)' },
+                          { value: 'Diploma', label: 'Diploma' },
+                          { value: "Bachelor's Degree (Graduate)", label: "Bachelor's Degree (Graduate - B.A, B.Sc, B.Com, B.Tech, etc.)" },
+                          { value: "Master's Degree (Post Graduate)", label: "Master's Degree (Post Graduate - M.A, M.Sc, M.Com, M.Tech, etc.)" },
+                          { value: 'M.Phil', label: 'M.Phil' },
+                          { value: 'Ph.D / Doctorate', label: 'Ph.D / Doctorate' },
+                          { value: 'Other', label: 'Other' },
+                        ]}
+                        className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                      />
                     </div>
                   </div>
 
@@ -3883,21 +3906,23 @@ function TeacherManagement() {
                       Professional Course
                     </label>
                     <div className="sm:col-span-2">
-                      <select
+                      <ThemedSelect
+                        portal
                         name="professional_qualification"
                         value={editFormData.professional_qualification || ''}
                         onChange={handleEditChange}
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                      >
-                        <option value="">None / Not Applicable</option>
-                        <option value="B.Ed (Bachelor of Education)">B.Ed (Bachelor of Education)</option>
-                        <option value="D.El.Ed (Diploma in Elementary Education)">D.El.Ed (Diploma in Elementary Education)</option>
-                        <option value="B.El.Ed (Bachelor of Elementary Education)">B.El.Ed (Bachelor of Elementary Education)</option>
-                        <option value="M.Ed (Master of Education)">M.Ed (Master of Education)</option>
-                        <option value="NTT (Nursery Teacher Training)">NTT (Nursery Teacher Training)</option>
-                        <option value="JBT / BTC">JBT / BTC</option>
-                        <option value="Other">Other</option>
-                      </select>
+                        options={[
+                          { value: '', label: 'None / Not Applicable' },
+                          { value: 'B.Ed (Bachelor of Education)', label: 'B.Ed (Bachelor of Education)' },
+                          { value: 'D.El.Ed (Diploma in Elementary Education)', label: 'D.El.Ed (Diploma in Elementary Education)' },
+                          { value: 'B.El.Ed (Bachelor of Elementary Education)', label: 'B.El.Ed (Bachelor of Elementary Education)' },
+                          { value: 'M.Ed (Master of Education)', label: 'M.Ed (Master of Education)' },
+                          { value: 'NTT (Nursery Teacher Training)', label: 'NTT (Nursery Teacher Training)' },
+                          { value: 'JBT / BTC', label: 'JBT / BTC' },
+                          { value: 'Other', label: 'Other' },
+                        ]}
+                        className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                      />
                     </div>
                   </div>
                 </div>
@@ -3911,24 +3936,26 @@ function TeacherManagement() {
                       Designation <span className="text-rose-500">*</span>
                     </label>
                     <div className="sm:col-span-2">
-                      <select
+                      <ThemedSelect
+                        portal
                         name="designation"
                         value={editFormData.designation || ''}
                         onChange={handleEditChange}
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-gray-900 bg-white cursor-pointer"
-                      >
-                        <option value="Peon / Office Attendant">Peon / Office Attendant</option>
-                        <option value="Cleaner / Sweeper">Cleaner / Sweeper / Housekeeping</option>
-                        <option value="Driver (Bus / Van)">Driver (School Bus / Van)</option>
-                        <option value="Bus Conductor / Helper">Bus Conductor / Helper</option>
-                        <option value="Security Guard">Security Guard / Watchman</option>
-                        <option value="Gardener (Mali)">Gardener (Mali)</option>
-                        <option value="Cook / Kitchen Staff">Cook / Kitchen Staff</option>
-                        <option value="Lab Attendant">Lab Attendant</option>
-                        <option value="Electrician / Maintenance">Electrician / Maintenance Staff</option>
-                        <option value="Office Clerk / Assistant">Office Clerk / Assistant</option>
-                        <option value="Other Support Staff">Other Support Staff</option>
-                      </select>
+                        options={[
+                          { value: 'Peon / Office Attendant', label: 'Peon / Office Attendant' },
+                          { value: 'Cleaner / Sweeper', label: 'Cleaner / Sweeper / Housekeeping' },
+                          { value: 'Driver (Bus / Van)', label: 'Driver (School Bus / Van)' },
+                          { value: 'Bus Conductor / Helper', label: 'Bus Conductor / Helper' },
+                          { value: 'Security Guard', label: 'Security Guard / Watchman' },
+                          { value: 'Gardener (Mali)', label: 'Gardener (Mali)' },
+                          { value: 'Cook / Kitchen Staff', label: 'Cook / Kitchen Staff' },
+                          { value: 'Lab Attendant', label: 'Lab Attendant' },
+                          { value: 'Electrician / Maintenance', label: 'Electrician / Maintenance Staff' },
+                          { value: 'Office Clerk / Assistant', label: 'Office Clerk / Assistant' },
+                          { value: 'Other Support Staff', label: 'Other Support Staff' },
+                        ]}
+                        className="w-full h-9 rounded-xl border border-gray-200 px-3 text-xs font-medium text-gray-800 hover:border-gray-300 bg-white transition"
+                      />
                     </div>
                   </div>
                 </div>

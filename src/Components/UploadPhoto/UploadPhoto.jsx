@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { deleteImage, listImages, uploadBulkImages, uploadSingleImage } from '../../Api/megaImages'
+import ThemedSelect from '../ThemedSelect'
 
 function UploadPhoto() {
   // Public-only module configuration
@@ -157,25 +158,10 @@ function UploadPhoto() {
 
   return (
     <div className="space-y-6">
-      {/* 1. TOP BREADCRUMBS & PAGE ACTION HEADER */}
+      {/* 1. PAGE ACTION HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-purpose="breadcrumbs-and-title">
         <div>
-          <nav className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-slate-400 uppercase mb-0.5">
-            <span className="text-slate-500 hover:text-slate-700 cursor-pointer">SPS</span>
-            <span className="text-slate-300">/</span>
-            <span className="text-slate-500 hover:text-slate-700 cursor-pointer">STUDENT MANAGEMENT</span>
-            <span className="text-slate-300">/</span>
-            <span className="text-blue-600 font-bold">UPLOAD PHOTOS</span>
-          </nav>
-          <div className="mt-1 flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Upload Photo</h1>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-              CDN Storage Active
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-3xl leading-relaxed">
-            Upload student portraits and school moments to Cloudinary CDN. Public uploads appear automatically in website gallery <span className="font-semibold text-slate-700 underline decoration-slate-300">Best moments</span>.
-          </p>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Upload Photo</h1>
         </div>
 
         {/* Top Right Action Controls */}
@@ -202,36 +188,40 @@ function UploadPhoto() {
       </div>
 
       {/* 2. CLOUDINARY STATUS BANNER */}
-      <section className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs" data-purpose="cloudinary-status-banner">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <section className="bg-white rounded-2xl border border-slate-200/80 px-4 py-3.5 shadow-xs" data-purpose="cloudinary-status-banner">
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
           {/* Left: Public Pill & Explanation */}
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-xs">
-              <svg className="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0f172a] text-white text-[11px] font-semibold shadow-2xs whitespace-nowrap shrink-0">
+              <svg className="w-3.5 h-3.5 text-blue-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" strokeLinecap="round" strokeLinejoin="round"></path>
               </svg>
               <span>Public Only</span>
             </span>
-            <p className="text-xs text-slate-600 font-medium">All uploads are public and directory shows direct HTTPS cloud links with auto-optimization.</p>
+            <p className="text-xs text-slate-600 font-medium leading-snug">
+              All uploads are public and directory shows direct HTTPS cloud links with auto-optimization.
+            </p>
           </div>
 
           {/* Right: Metadata & Storage Usage */}
-          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 border-t md:border-t-0 pt-2 md:pt-0">
-            <div>
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 text-xs text-slate-500 border-t xl:border-t-0 border-slate-100 pt-2.5 xl:pt-0 shrink-0">
+            <div className="flex items-center gap-1 whitespace-nowrap">
               <span className="text-slate-400">Provider:</span>
-              <strong className="text-slate-800 font-semibold ml-1">Cloudinary</strong>
+              <strong className="text-slate-800 font-semibold">Cloudinary</strong>
             </div>
-            <span className="text-slate-300">•</span>
-            <div>
+            <span className="hidden sm:inline-block h-3.5 w-px bg-slate-200 shrink-0" />
+            <div className="flex items-center gap-1.5 whitespace-nowrap">
               <span className="text-slate-400">Target Folder:</span>
-              <code className="bg-slate-100 text-blue-700 font-mono px-1.5 py-0.5 rounded text-[11px] font-semibold ml-1">public/best-moments</code>
+              <code className="bg-blue-50/70 text-blue-700 border border-blue-100 font-mono px-2 py-0.5 rounded-md text-[11px] font-semibold">
+                public/best-moments
+              </code>
             </div>
-            <span className="text-slate-300">•</span>
+            <span className="hidden sm:inline-block h-3.5 w-px bg-slate-200 shrink-0" />
             {/* Storage usage bar */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 whitespace-nowrap">
               <span className="text-slate-400">Storage:</span>
-              <div className="w-24 h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-                <div className="h-full bg-blue-500 rounded-full" style={{ width: `${storageStats.pct}%` }}></div>
+              <div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                <div className="h-full bg-blue-500 rounded-full transition-all duration-300" style={{ width: `${storageStats.pct}%` }}></div>
               </div>
               <span className="text-[11px] font-semibold text-slate-700">{storageStats.mbUsed} / 1 GB</span>
             </div>
@@ -484,7 +474,7 @@ function UploadPhoto() {
       </section>
 
       {/* 4. UPLOADED IMAGES MANAGER (DUAL VIEW: GRID / TABLE) */}
-      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden" data-purpose="uploaded-images-gallery-section">
+      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-visible" data-purpose="uploaded-images-gallery-section">
         {/* Header with Live Image Count & Layout Switcher */}
         <div className="px-5 py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -534,26 +524,30 @@ function UploadPhoto() {
         <div className="p-4 bg-slate-50/50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 flex-1 min-w-[200px]">
             <div className="relative flex-1 max-w-xs">
-              <svg className="w-4 h-4 text-slate-400 absolute left-3 top-2 pointer-events-none" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeLinecap="round" strokeLinejoin="round"></path>
               </svg>
               <input
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full text-xs rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-1.5 text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                className="w-full h-9 text-xs rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-1.5 text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
                 placeholder="Filter by filename or ID..."
                 type="text"
               />
             </div>
-            <select
-              value={folderFilter}
-              onChange={(e) => setFolderFilter(e.target.value)}
-              className="text-xs rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-slate-700 focus:outline-none cursor-pointer"
-            >
-              <option value="public/best-moments">All Folders (public/best-moments)</option>
-              <option value="public/id-photos">public/id-photos</option>
-              <option value="public/sports-meet">public/sports-meet</option>
-            </select>
+            <div className="min-w-[230px]">
+              <ThemedSelect
+                value={folderFilter}
+                onChange={setFolderFilter}
+                options={[
+                  { value: 'public/best-moments', label: 'All Folders (public/best-moments)' },
+                  { value: 'public/id-photos', label: 'public/id-photos' },
+                  { value: 'public/sports-meet', label: 'public/sports-meet' },
+                ]}
+                className="h-9 px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-700 whitespace-nowrap"
+                menuClassName="min-w-[240px]"
+              />
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-slate-400 font-medium">

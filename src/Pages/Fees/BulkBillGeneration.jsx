@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import { generateBulkBills, generateBillsForAllClasses, downloadBillsPDF } from '../../Api/fees'
 import { CLASS_OPTIONS } from '../../constants/schoolOptions'
+import ThemedSelect from '../../Components/ThemedSelect'
+import ThemedDatePicker from '../../Components/ThemedDatePicker'
 
 function BulkBillGeneration() {
   const [loading, setLoading] = useState(false)
@@ -217,30 +219,27 @@ function BulkBillGeneration() {
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
               Class {!generateForAll && <span className="text-red-500">*</span>}
             </label>
-            <select
-              required={!generateForAll}
+            <ThemedSelect
               disabled={generateForAll}
-              value={formData.class}
-              onChange={(e) => setFormData({ ...formData, class: e.target.value })}
-              className="w-full px-3 py-2 border border-cyan-200/30 dark:border-cyan-700/50 rounded-lg bg-cyan-50/30 dark:bg-cyan-900/10 text-slate-900 dark:text-white focus:ring-2 focus:ring-cyan-400/50 focus:border-cyan-400 disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:cursor-not-allowed"
-            >
-              <option value="">{generateForAll ? "Not required for all classes" : "Select Class"}</option>
-              {CLASS_OPTIONS.map((cls) => (
-                <option key={cls} value={cls}>
-                  Class {cls}
-                </option>
-              ))}
-            </select>
+              value={generateForAll ? '' : formData.class}
+              onChange={(val) => setFormData({ ...formData, class: val })}
+              placeholder={generateForAll ? 'Not required for all classes' : 'Select Class'}
+              options={CLASS_OPTIONS.map((cls) => ({
+                value: cls,
+                label: `Class ${cls}`,
+              }))}
+              className="w-full h-[42px] px-3 border border-cyan-200/30 dark:border-cyan-700/50 rounded-lg bg-cyan-50/30 dark:bg-cyan-900/10 text-slate-900 dark:text-white text-sm font-medium"
+            />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Month *</label>
-            <input
-              type="month"
+            <ThemedDatePicker
+              mode="month"
               required
               value={formData.month}
               onChange={(e) => setFormData({ ...formData, month: e.target.value })}
-              className="w-full px-3 py-2 border border-cyan-200/30 dark:border-cyan-700/50 rounded-lg bg-cyan-50/30 dark:bg-cyan-900/10 text-slate-900 dark:text-white focus:ring-2 focus:ring-cyan-400/50 focus:border-cyan-400"
+              className="w-full h-[42px] px-3 border border-cyan-200/30 dark:border-cyan-700/50 rounded-lg bg-cyan-50/30 dark:bg-cyan-900/10 text-slate-900 dark:text-white text-sm font-medium cursor-pointer"
             />
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Format: YYYY-MM (e.g., 2026-03)</p>
           </div>

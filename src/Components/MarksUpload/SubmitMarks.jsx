@@ -588,7 +588,7 @@ function SubmitMarks() {
     <div className="space-y-4" style={{ fontFamily: "'Lexend', sans-serif" }}>
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-black text-[#0d141b] dark:text-white">Submit Marks</h2>
+        <h2 className="text-lg sm:text-xl font-bold text-[#0d141b] dark:text-white">Submit Marks</h2>
       </div>
 
       {/* Success Message */}

@@ -81,7 +81,7 @@ export default function IdCardGeneratorPage() {
         description="Generate official Star Public School identity cards for students, teachers, and staff."
         canonicalPath="/students/id-cards"
       />
-      <div className="flex h-full w-full overflow-hidden bg-[#fbfcfb]">
+      <div className="sps-page-shell flex h-full w-full overflow-hidden bg-[#fbfcfb]">
         {/* Sidebar */}
         <Sidebar
           isOpen={sidebarOpen}
@@ -96,11 +96,12 @@ export default function IdCardGeneratorPage() {
         />
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 space-y-4">
+        <div className="sps-page-scroll flex-1 overflow-y-auto overflow-x-auto p-4 sm:p-6 lg:p-8 space-y-4">
           <BatchIdCardGenerator
             isOpen={true}
             isPage={true}
             students={students}
+            teachers={teachers}
             initialClass="1"
           />
         </div>

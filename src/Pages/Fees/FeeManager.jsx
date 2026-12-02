@@ -9,6 +9,8 @@ import Invoice from './Invoice'
 import Bills from './Bills'
 import OpeningBalanceMigration from './OpeningBalanceMigration'
 import BillSlipCard from '../../Components/Fees/BillSlipCard'
+import TableActionMenu from '../../Components/TableActionMenu'
+import ThemedSelect from '../../Components/ThemedSelect'
 import { downloadInvoiceSlipPDF } from '../../utils/pdf/invoiceSlipPdf'
 
 function FeeManager() {
@@ -261,120 +263,34 @@ function FeeManager() {
           ======================================================== */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            <span>SPS</span>
-            <span>/</span>
-            <span>SCHOOL OPERATIONS</span>
-            <span>/</span>
-            <span className="text-blue-600">FEES</span>
-            {activeTab === 'bills' && (
-              <>
-                <span>/</span>
-                <span className="text-blue-600 font-bold">BILL GENERATION</span>
-              </>
-            )}
-            {activeTab === 'pay' && (
-              <>
-                <span>/</span>
-                <span className="text-blue-600 font-bold">PAY COUNTER</span>
-              </>
-            )}
-            {activeTab === 'structure' && (
-              <>
-                <span>/</span>
-                <span className="text-blue-600 font-bold">FEE STRUCTURE</span>
-              </>
-            )}
-            {activeTab === 'list' && (
-              <>
-                <span>/</span>
-                <span className="text-blue-600 font-bold">ALL RECORDS</span>
-              </>
-            )}
-            {activeTab === 'ledger' && (
-              <>
-                <span>/</span>
-                <span className="text-blue-600 font-bold">STUDENT LEDGER</span>
-              </>
-            )}
-            {activeTab === 'migration' && (
-              <>
-                <span>/</span>
-                <span className="text-blue-600 font-bold">FEE MIGRATION</span>
-              </>
-            )}
-          </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-[#0f1e36] tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#0f1e36] tracking-tight">
             {activeTab === 'structure'
               ? 'Fee Structure Management'
               : 'School Fee Collection, Billing & Invoicing'}
           </h1>
-          <p className="mt-1 text-xs sm:text-sm font-medium text-slate-500">
-            {activeTab === 'structure'
-              ? 'Manage and organize your school fee structures by class and category.'
-              : 'Manage student fees, generate monthly bills, track collections, and print receipts.'}
-          </p>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {activeTab === 'structure' ? (
-            <>
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new CustomEvent('fee-structure:open-modal', { detail: { mode: 'single' } }))}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-500/20 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[16px]">add</span>
-                Add Single
-              </button>
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new CustomEvent('fee-structure:open-modal', { detail: { mode: 'bulk' } }))}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-sky-500 text-white hover:bg-sky-600 shadow-sm shadow-sky-500/20 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[16px]">layers</span>
-                Add Bulk
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => setActiveTab('pay')}
-                className="flex h-10 items-center gap-2 rounded-xl bg-[#0d1726] px-4 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-[#1a2b42] hover:shadow-md transition-all duration-200 cursor-pointer active:scale-98"
-              >
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-500 text-white text-xs font-bold leading-none">
-                  +
-                </span>
-                Collect Fee (Counter)
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('bills')}
-                className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs sm:text-sm font-bold text-slate-800 shadow-xs hover:bg-slate-50 hover:border-slate-300 transition-all duration-200 cursor-pointer active:scale-98"
-              >
-                <span className="material-symbols-outlined text-[18px] text-slate-600">receipt_long</span>
-                Generate Bills
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('migration')}
-                className={`flex h-10 items-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold shadow-xs transition-all duration-200 cursor-pointer active:scale-98 ${
-                  activeTab === 'migration'
-                    ? 'bg-amber-600 text-white'
-                    : 'border border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100 hover:border-amber-300'
-                }`}
-                title="Setup opening balance migration from Excel for first time setup"
-              >
-                <span className="material-symbols-outlined text-[18px] text-amber-700">drive_folder_upload</span>
-                Fee Migration Setup
-              </button>
-            </>
-          )}
-        </div>
+        {activeTab === 'structure' && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('fee-structure:open-modal', { detail: { mode: 'single' } }))}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-500/20 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px]">add</span>
+              Add Single
+            </button>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('fee-structure:open-modal', { detail: { mode: 'bulk' } }))}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-sky-500 text-white hover:bg-sky-600 shadow-sm shadow-sky-500/20 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px]">layers</span>
+              Add Bulk
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ========================================================
@@ -382,19 +298,24 @@ function FeeManager() {
           Show on Dashboard & Bills
           ======================================================== */}
       {activeTab !== 'structure' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {/* Card 1: Total Collected */}
-          <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div
+            className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs"
+            style={{
+              background: 'linear-gradient(135deg, #ffffff 55%, rgba(236, 253, 245, 0.85) 100%)',
+            }}
+          >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">TOTAL COLLECTED</span>
-              <div className="h-9 w-9 rounded-xl bg-emerald-50 border border-emerald-200/60 text-emerald-600 flex items-center justify-center transition-transform group-hover:scale-105">
-                <span className="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">TOTAL COLLECTED</span>
+              <div className="h-9 w-9 rounded-xl bg-emerald-50 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[19px]">account_balance_wallet</span>
               </div>
             </div>
-            <div className="mt-3 text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            <div className="mt-2 text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
               ₹{(dashboardData.kpis?.total_collected ?? 0).toLocaleString('en-IN')}
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+            <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-emerald-700 font-medium">
               <span className="text-emerald-600 font-bold">✓</span>
               <span>{dashboardData.kpis?.total_transactions ?? 0} payments processed</span>
             </div>
@@ -403,17 +324,22 @@ function FeeManager() {
           </div>
 
           {/* Card 2: Collected This Month */}
-          <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div
+            className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs"
+            style={{
+              background: 'linear-gradient(135deg, #ffffff 55%, rgba(239, 246, 255, 0.85) 100%)',
+            }}
+          >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">COLLECTED THIS MONTH</span>
-              <div className="h-9 w-9 rounded-xl bg-blue-50 border border-blue-200/60 text-blue-600 flex items-center justify-center transition-transform group-hover:scale-105">
-                <span className="material-symbols-outlined text-[20px]">apartment</span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">COLLECTED THIS MONTH</span>
+              <div className="h-9 w-9 rounded-xl bg-blue-50 border border-blue-200/60 text-blue-600 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[19px]">apartment</span>
               </div>
             </div>
-            <div className="mt-3 text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            <div className="mt-2 text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
               ₹{(dashboardData.kpis?.collected_this_month ?? 0).toLocaleString('en-IN')}
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+            <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
               <span className="text-blue-600 font-bold">↗</span>
               <span>{dashboardData.kpis?.transactions_this_month ?? 0} transactions this month</span>
             </div>
@@ -422,17 +348,22 @@ function FeeManager() {
           </div>
 
           {/* Card 3: Pending Dues */}
-          <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div
+            className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs"
+            style={{
+              background: 'linear-gradient(135deg, #ffffff 55%, rgba(255, 241, 242, 0.85) 100%)',
+            }}
+          >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700">PENDING DUES</span>
-              <div className="h-9 w-9 rounded-xl bg-rose-50 border border-rose-200/60 text-rose-600 flex items-center justify-center transition-transform group-hover:scale-105">
-                <span className="material-symbols-outlined text-[20px]">warning</span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">PENDING DUES</span>
+              <div className="h-9 w-9 rounded-xl bg-rose-50 border border-rose-200/60 text-rose-600 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[19px]">warning</span>
               </div>
             </div>
-            <div className="mt-3 text-2xl sm:text-3xl font-black text-rose-600 tracking-tight">
+            <div className="mt-2 text-lg sm:text-xl font-bold text-rose-600 tracking-tight">
               ₹{(dashboardData.kpis?.pending_dues ?? 0).toLocaleString('en-IN')}
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+            <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
               <span className="text-rose-600 font-bold">▲</span>
               <span>{dashboardData.kpis?.pending_students_count ?? 0} students pending</span>
             </div>
@@ -441,19 +372,24 @@ function FeeManager() {
           </div>
 
           {/* Card 4: Payment Modes */}
-          <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div
+            className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs"
+            style={{
+              background: 'linear-gradient(135deg, #ffffff 55%, rgba(255, 251, 235, 0.85) 100%)',
+            }}
+          >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">PAYMENT MODES</span>
-              <div className="h-9 w-9 rounded-xl bg-amber-50 border border-amber-200/60 text-amber-600 flex items-center justify-center transition-transform group-hover:scale-105">
-                <span className="material-symbols-outlined text-[20px]">sync</span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">PAYMENT MODES</span>
+              <div className="h-9 w-9 rounded-xl bg-amber-50 border border-amber-200/60 text-amber-600 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[19px]">sync</span>
               </div>
             </div>
-            <div className="mt-3 text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            <div className="mt-2 text-base sm:text-lg font-bold text-slate-900 tracking-tight">
               {dashboardData.kpis?.total_transactions === 0
                 ? '100% Cash'
                 : `${dashboardData.kpis?.online_percentage ?? 0}% Online · ${dashboardData.kpis?.cash_percentage ?? (100 - (dashboardData.kpis?.online_percentage ?? 0))}% Cash`}
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+            <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
               <span className="h-2 w-2 rounded-full bg-amber-500"></span>
               <span>UPI, NetBanking &amp; Counters Active</span>
             </div>
@@ -508,7 +444,7 @@ function FeeManager() {
             {/* Header Area */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-lg sm:text-xl font-black text-[#0f1e36]">
+                <h2 className="text-base sm:text-lg font-bold text-[#0f1e36]">
                   Recent Transactions
                 </h2>
                 <p className="text-xs font-medium text-slate-400 mt-0.5">
@@ -571,40 +507,46 @@ function FeeManager() {
               </div>
 
               {/* Class Dropdown */}
-              <select
-                value={selectedClass}
-                onChange={(e) => {
-                  setSelectedClass(e.target.value)
-                  setCurrentPage(1)
-                }}
-                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-slate-300 focus:border-blue-500 focus:outline-hidden transition cursor-pointer"
-              >
-                <option value="All Classes">All Classes</option>
-                <option value="LKG">Class LKG</option>
-                <option value="UKG">Class UKG</option>
-                <option value="1">Class 1</option>
-                <option value="2">Class 2</option>
-                <option value="3">Class 3</option>
-                <option value="4">Class 4</option>
-                <option value="5">Class 5</option>
-                <option value="6">Class 6</option>
-              </select>
+              <div className="w-36 sm:w-40">
+                <ThemedSelect
+                  value={selectedClass}
+                  onChange={(val) => {
+                    setSelectedClass(val)
+                    setCurrentPage(1)
+                  }}
+                  options={[
+                    { value: 'All Classes', label: 'All Classes' },
+                    { value: 'LKG', label: 'Class LKG' },
+                    { value: 'UKG', label: 'Class UKG' },
+                    { value: '1', label: 'Class 1' },
+                    { value: '2', label: 'Class 2' },
+                    { value: '3', label: 'Class 3' },
+                    { value: '4', label: 'Class 4' },
+                    { value: '5', label: 'Class 5' },
+                    { value: '6', label: 'Class 6' },
+                  ]}
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-slate-300 transition"
+                />
+              </div>
 
               {/* Mode Dropdown */}
-              <select
-                value={selectedMode}
-                onChange={(e) => {
-                  setSelectedMode(e.target.value)
-                  setCurrentPage(1)
-                }}
-                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-slate-300 focus:border-blue-500 focus:outline-hidden transition cursor-pointer"
-              >
-                <option value="All Modes">All Modes</option>
-                <option value="UPI">UPI / PhonePe</option>
-                <option value="Cash">Cash (Counter)</option>
-                <option value="NetBanking">NetBanking</option>
-                <option value="POS">Debit Card POS</option>
-              </select>
+              <div className="w-40 sm:w-44">
+                <ThemedSelect
+                  value={selectedMode}
+                  onChange={(val) => {
+                    setSelectedMode(val)
+                    setCurrentPage(1)
+                  }}
+                  options={[
+                    { value: 'All Modes', label: 'All Modes' },
+                    { value: 'UPI', label: 'UPI / PhonePe' },
+                    { value: 'Cash', label: 'Cash (Counter)' },
+                    { value: 'NetBanking', label: 'NetBanking' },
+                    { value: 'POS', label: 'Debit Card POS' },
+                  ]}
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-slate-300 transition"
+                />
+              </div>
 
               {/* Date Filter Indicator */}
               <div className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600">
@@ -701,26 +643,26 @@ function FeeManager() {
                             </span>
                           </td>
 
-                          {/* Action (Eye & Print) */}
-                          <td className="py-3.5 px-3">
-                            <div className="flex items-center justify-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => handlePrintSlip(rec)}
-                                title="View Receipt"
-                                className="h-8 w-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-blue-600 flex items-center justify-center transition cursor-pointer shadow-2xs"
-                              >
-                                <span className="material-symbols-outlined text-[17px]">visibility</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handlePrintSlip(rec)}
-                                title="Print Receipt"
-                                className="h-8 w-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 flex items-center justify-center transition cursor-pointer shadow-2xs"
-                              >
-                                <span className="material-symbols-outlined text-[17px]">print</span>
-                              </button>
-                            </div>
+                          {/* Action */}
+                          <td className="py-3.5 px-3 text-center">
+                            <TableActionMenu
+                              items={[
+                                {
+                                  key: 'view',
+                                  label: 'View Receipt',
+                                  icon: 'visibility',
+                                  tone: 'sky',
+                                  onClick: () => handlePrintSlip(rec),
+                                },
+                                {
+                                  key: 'print',
+                                  label: 'Print Receipt',
+                                  icon: 'print',
+                                  tone: 'slate',
+                                  onClick: () => handlePrintSlip(rec),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       )
@@ -1066,13 +1008,6 @@ function FeeManager() {
                   {downloadingSlip ? 'sync' : 'download'}
                 </span>
                 {downloadingSlip ? 'Downloading...' : 'Download Receipt (PDF)'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowReceiptModal(false)}
-                className="h-11 px-5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
-              >
-                Close
               </button>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { clearSession, getLoginType, getUser, logout } from '../Api/auth'
 import schoolLogo from '../assets/logo.png'
@@ -189,7 +189,6 @@ const NAV_GROUPS = [
         label: 'Dashboard',
         path: '/dashboard',
         Icon: DashboardIcon,
-        hasDot: true,
       },
     ],
   },
@@ -203,7 +202,6 @@ const NAV_GROUPS = [
         label: 'Student Directory',
         path: '/students',
         Icon: StudentIcon,
-        badge: '1.4k',
       },
       {
         id: 'classPromotion',
@@ -217,8 +215,6 @@ const NAV_GROUPS = [
         label: 'ID & Photos',
         path: '/id-cards',
         Icon: IdCardIcon,
-        badge: 'New',
-        badgeColor: 'amber',
         adminOnly: true,
       },
       {
@@ -240,8 +236,6 @@ const NAV_GROUPS = [
         label: 'Fee Management',
         path: '/fees',
         Icon: FeesIcon,
-        badge: '97%',
-        badgeColor: 'emerald',
         adminOnly: true,
       },
     ],
@@ -262,8 +256,6 @@ const NAV_GROUPS = [
         label: 'Examinations',
         path: '/examinations',
         Icon: ExaminationIcon,
-        hasDot: true,
-        dotColor: 'amber',
       },
       {
         id: 'uploadMarks',
@@ -290,8 +282,6 @@ const NAV_GROUPS = [
         label: 'Staff Attendance & GPS',
         path: '/attendance',
         Icon: AttendanceIcon,
-        badge: '74/77',
-        badgeColor: 'teal',
       },
       {
         id: 'teachers',
@@ -355,6 +345,7 @@ const viewPathMap = {
   timetable: '/timetable',
   result: '/result-view',
   helpCenter: '/help',
+  myAccount: '/my-account',
 }
 
 function Sidebar({
@@ -405,6 +396,30 @@ function Sidebar({
   const currentPath = location.pathname
   const detectedView = Object.entries(viewPathMap).find(([, path]) => path === currentPath)?.[0] || 'dashboard'
   const currentActive = activeView || detectedView
+  const sidebarScrollRef = useRef(null)
+
+  useEffect(() => {
+    const container = sidebarScrollRef.current
+    if (!container) return
+
+    const frameId = requestAnimationFrame(() => {
+      const activeEl = container.querySelector('[data-nav-active="true"]')
+      if (!activeEl) return
+
+      const containerRect = container.getBoundingClientRect()
+      const activeRect = activeEl.getBoundingClientRect()
+      const relativeTop = activeRect.top - containerRect.top + container.scrollTop
+      const targetScrollTop =
+        relativeTop - container.clientHeight / 2 + activeEl.offsetHeight / 2
+
+      container.scrollTo({
+        top: Math.max(0, targetScrollTop),
+        behavior: 'smooth',
+      })
+    })
+
+    return () => cancelAnimationFrame(frameId)
+  }, [currentActive, currentPath, isCollapsed, isOpen])
 
   const handleNavigate = (viewId, path) => {
     if (path) navigate(path)
@@ -432,6 +447,9 @@ function Sidebar({
 
   const role = user?.role || 'admin'
   const isTeacher = role === 'teacher'
+  const accountName =
+    user?.fullName || user?.name || user?.studentName || user?.email?.split('@')[0] || 'My Account'
+  const isMyAccountActive = currentActive === 'myAccount' || currentPath === '/my-account'
   const teacherAllowedIds = ['dashboard', 'attendance', 'uploadMarks', 'examinationManagement', 'student', 'timetable']
 
   const visibleGroups = NAV_GROUPS.map((group) => {
@@ -477,11 +495,31 @@ function Sidebar({
       <aside
         className={`fixed bottom-0 left-0 top-0 z-50 flex h-full ${
           isCollapsed ? 'w-[72px]' : 'w-64'
-        } shrink-0 flex-col justify-between bg-[#0c1322] border-r border-slate-800/80 text-slate-300 select-none transition-all duration-200 ease-in-out lg:static ${
+        } shrink-0 flex-col justify-between bg-[#0c1322] border-r border-slate-800/80 text-slate-300 select-none transition-all duration-200 ease-in-out lg:static relative ${
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="flex h-full flex-col justify-between overflow-y-auto px-3 py-4 scrollbar-none">
+        {/* Floating Circular Collapse/Expand Toggle Button (Image 2 style) touching the header */}
+        <button
+          type="button"
+          onClick={() => {
+            const nextVal = !isCollapsed
+            setIsCollapsed(nextVal)
+            try {
+              localStorage.setItem('sps_sidebar_collapsed', String(nextVal))
+            } catch {
+              // ignore
+            }
+          }}
+          className="hidden lg:flex absolute -right-3.5 top-0 z-50 h-7 w-7 items-center justify-center rounded-full bg-white border border-slate-200/90 shadow-[0_2px_8px_rgba(0,0,0,0.15)] text-slate-600 hover:text-slate-950 hover:bg-slate-50 hover:scale-110 active:scale-95 transition-all cursor-pointer select-none"
+          title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          <span className="material-symbols-outlined text-[16px] leading-none text-slate-700">
+            {isCollapsed ? 'chevron_right' : 'chevron_left'}
+          </span>
+        </button>
+        <div ref={sidebarScrollRef} className="flex h-full flex-col justify-between overflow-y-auto px-3 py-4 scrollbar-none">
           <div className="space-y-4">
             {/* Mobile Drawer Header */}
             <div className="flex items-center justify-between p-1.5 lg:hidden border-b border-slate-800 pb-3 mb-2">
@@ -543,6 +581,7 @@ function Sidebar({
                       return (
                         <button
                           key={item.id}
+                          data-nav-active={isActive ? 'true' : undefined}
                           onClick={() => handleNavigate(item.id, item.path)}
                           className={`group flex w-full items-center rounded-xl text-[13px] transition-all duration-150 ${
                             isCollapsed ? 'justify-center p-2.5' : 'px-3 py-2.5 gap-2.5'
@@ -567,26 +606,9 @@ function Sidebar({
                                 {item.label}
                               </span>
 
-                              {/* Badges & Indicators */}
-                              {isActive ? (
+                              {isActive && (
                                 <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_white]" />
-                              ) : item.badge ? (
-                                <span
-                                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
-                                    item.badgeColor === 'amber'
-                                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                      : item.badgeColor === 'emerald'
-                                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                      : item.badgeColor === 'teal'
-                                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                                      : 'bg-slate-800 text-slate-300 border border-slate-700/80'
-                                  }`}
-                                >
-                                  {item.badge}
-                                </span>
-                              ) : item.hasDot ? (
-                                <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                              ) : null}
+                              )}
                             </>
                           )}
                         </button>
@@ -598,25 +620,42 @@ function Sidebar({
             </div>
           </div>
 
-          {/* Bottom Widget: Cloud Sync Active Card */}
+          {/* Bottom Action: My Account */}
           <div className="pt-3 border-t border-slate-800/80">
-            {!isCollapsed ? (
-              <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-3 text-left">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400">
-                  <span className="material-symbols-outlined text-[15px] leading-none text-amber-400">bolt</span>
-                  <span>Cloud Sync Active</span>
+            <button
+              type="button"
+              data-nav-active={isMyAccountActive ? 'true' : undefined}
+              onClick={() => handleNavigate('myAccount', '/my-account')}
+              title="My Account"
+              className={`group flex w-full items-center rounded-xl transition-all duration-150 cursor-pointer ${
+                isCollapsed ? 'justify-center p-2.5' : 'px-3 py-2.5 gap-2.5 text-left'
+              } ${
+                isMyAccountActive
+                  ? 'bg-slate-800/90 text-white border border-slate-700/70'
+                  : 'text-slate-300 hover:bg-slate-800/60 hover:text-white border border-transparent'
+              }`}
+            >
+              <span
+                className={`material-symbols-outlined text-[20px] leading-none shrink-0 transition-colors ${
+                  isMyAccountActive
+                    ? 'text-slate-100'
+                    : 'text-slate-400 group-hover:text-slate-200'
+                }`}
+              >
+                account_circle
+              </span>
+
+              {!isCollapsed && (
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-semibold leading-tight truncate text-slate-100">
+                    My Account
+                  </p>
+                  <p className="text-[10.5px] leading-tight mt-0.5 truncate text-slate-400">
+                    {accountName}
+                  </p>
                 </div>
-                <p className="text-[10.5px] text-slate-400 mt-1 leading-snug">
-                  Auto synced 2 mins ago. All systems operational.
-                </p>
-              </div>
-            ) : (
-              <div className="flex justify-center" title="Cloud Sync Active: All systems operational">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-amber-400 border border-slate-800">
-                  <span className="material-symbols-outlined text-[18px]">bolt</span>
-                </span>
-              </div>
-            )}
+              )}
+            </button>
           </div>
         </div>
       </aside>

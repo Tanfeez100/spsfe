@@ -97,14 +97,11 @@ export default function RoseGoldBlossomIdCard({
 
           {/* Institution Branding / Crest */}
           <div className="flex items-center gap-2.5 w-full justify-center px-1">
-          <div className="flex items-center gap-2.5 justify-center px-1">
             {/* University Star Crest Icon */}
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#1E6BF3] to-[#00D2FF] p-[1.5px] shadow-md flex items-center justify-center flex-shrink-0">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#1E6BF3] to-[#00D2FF] p-[1.5px] shadow-md flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#1E6BF3] to-[#00D2FF] p-[1.5px] shadow-md flex items-center justify-center flex-shrink-0">
               <div className="w-full h-full bg-[#051329] rounded-[10px] flex items-center justify-center">
                 {/* SVG Crest with Star & Shield */}
                 <svg
-                  className="w-6 h-6 text-[#00D2FF]"
                   className="w-5 h-5 text-[#00D2FF]"
                   fill="none"
                   stroke="currentColor"
@@ -132,18 +129,9 @@ export default function RoseGoldBlossomIdCard({
                 {campusName}
               </p>
             </div>
-            <h1 className="text-white text-[14px] sm:text-[15px] font-extrabold tracking-wide uppercase leading-tight font-sans">
-              {schoolName}
-            </h1>
           </div>
 
-          {/* Centered Address / Subtitle */}
-          <p className="text-[8.5px] sm:text-[9px] text-[#00D2FF] tracking-wide font-semibold uppercase leading-tight mt-1 text-center max-w-[320px] px-2 break-words">
-            {campusName}
-          </p>
-
           {/* Motto Slogan */}
-          <div className="mt-2 text-[8px] tracking-[0.2em] uppercase font-medium text-slate-300/80 flex items-center gap-2">
           <div className="mt-1.5 text-[8px] tracking-[0.2em] uppercase font-medium text-slate-300/80 flex items-center gap-2">
             <span>Learn</span>
             <span className="w-1 h-1 rounded-full bg-[#00D2FF]" />

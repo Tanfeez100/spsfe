@@ -24,6 +24,12 @@ import ExaminationManagement from '../ExaminationManagement/ExaminationManagemen
 import TimetableManagement from '../TimetableManagement/TimetableManagement'
 import TeacherDashboardView from './TeacherDashboardView'
 import HelpCenter from '../HelpCenter/HelpCenter'
+import MyAccount from './MyAccount'
+import PageLoader from '../../Components/PageLoader'
+import ThemedSelect from '../../Components/ThemedSelect'
+import { getCachedValue, setCacheValue } from '../../utils/apiCache'
+
+const DASHBOARD_CACHE_KEY = 'dashboard:overview'
 
 function Dashboard({ initialView = 'dashboard' }) {
   const navigate = useNavigate()
@@ -36,52 +42,63 @@ function Dashboard({ initialView = 'dashboard' }) {
   const [currentUser, setCurrentUser] = useState(null)
   const [loginType, setLoginType] = useState('all')
 
+  const cachedDashboard = useMemo(() => getCachedValue(DASHBOARD_CACHE_KEY), [])
+
   // Real backend metrics
-  const [realStudents, setRealStudents] = useState([])
-  const [realHolidays, setRealHolidays] = useState([])
-  const [realExams, setRealExams] = useState([])
-  const [feeStats, setFeeStats] = useState({
-    total_collected: 0,
-    collected_this_month: 0,
-    collected_today: 0,
-    transactions_this_month: 0,
-    pending_dues: 0,
-    pending_students_count: 0,
-    total_transactions: 0,
-    online_percentage: 0,
-    cash_percentage: 0,
-    dominant_mode: 'No collections recorded',
-    monthly_trends: [],
-    category_breakdown: [],
-  })
+  const [realStudents, setRealStudents] = useState(() => cachedDashboard?.realStudents || [])
+  const [realHolidays, setRealHolidays] = useState(() => cachedDashboard?.realHolidays || [])
+  const [realExams, setRealExams] = useState(() => cachedDashboard?.realExams || [])
+  const [feeStats, setFeeStats] = useState(
+    () =>
+      cachedDashboard?.feeStats || {
+        total_collected: 0,
+        collected_this_month: 0,
+        collected_today: 0,
+        transactions_this_month: 0,
+        pending_dues: 0,
+        pending_students_count: 0,
+        total_transactions: 0,
+        online_percentage: 0,
+        cash_percentage: 0,
+        dominant_mode: 'No collections recorded',
+        monthly_trends: [],
+        category_breakdown: [],
+      }
+  )
   const [selectedClassFilter, setSelectedClassFilter] = useState('all')
   const [selectedSectionFilter, setSelectedSectionFilter] = useState('all')
   const [selectedMasteryFilter, setSelectedMasteryFilter] = useState('all')
   const [attendancePeriod, setAttendancePeriod] = useState('Daily')
 
-  const [dashboardData, setDashboardData] = useState({
-    totalStudents: 0,
-    totalClasses: 0,
-    totalSubjects: 0,
-    totalTeachers: 0,
-    studentsByClass: [],
-    studentsBySection: [],
-    loading: false,
-  })
+  const [dashboardData, setDashboardData] = useState(
+    () =>
+      cachedDashboard?.dashboardData || {
+        totalStudents: 0,
+        totalClasses: 0,
+        totalSubjects: 0,
+        totalTeachers: 0,
+        studentsByClass: [],
+        studentsBySection: [],
+        loading: true,
+      }
+  )
 
-  const [attendanceStats, setAttendanceStats] = useState({
-    present: 0,
-    absent: 0,
-    rate: 100,
-    dailyTrend: [
-      { day: 'Mon', rate: 100 },
-      { day: 'Tue', rate: 100 },
-      { day: 'Wed', rate: 100 },
-      { day: 'Thu', rate: 100 },
-      { day: 'Fri', rate: 100 },
-      { day: 'Sat', rate: 100 },
-    ],
-  })
+  const [attendanceStats, setAttendanceStats] = useState(
+    () =>
+      cachedDashboard?.attendanceStats || {
+        present: 0,
+        absent: 0,
+        rate: 100,
+        dailyTrend: [
+          { day: 'Mon', rate: 100 },
+          { day: 'Tue', rate: 100 },
+          { day: 'Wed', rate: 100 },
+          { day: 'Thu', rate: 100 },
+          { day: 'Fri', rate: 100 },
+          { day: 'Sat', rate: 100 },
+        ],
+      }
+  )
 
   // Calendar state - initialize to today's date
   const [calendarDate, setCalendarDate] = useState(() => new Date())
@@ -122,6 +139,7 @@ function Dashboard({ initialView = 'dashboard' }) {
     '/result-view': 'result',
     '/help': 'helpCenter',
     '/help-center': 'helpCenter',
+    '/my-account': 'myAccount',
   }
 
   // Persist notes
@@ -133,10 +151,32 @@ function Dashboard({ initialView = 'dashboard' }) {
     }
   }, [notes])
 
-  // Fetch real backend data
-  async function fetchDashboardData() {
+  // Fetch real backend data in parallel with SWR cache snapshot
+  async function fetchDashboardData({ background = false, force = false } = {}) {
+    if (!background) {
+      setDashboardData((prev) => ({ ...prev, loading: true }))
+    }
     try {
-      const studentsResponse = await getAllStudents()
+      const [
+        studentsResult,
+        subjectsResult,
+        teachersResult,
+        holidaysResult,
+        attendanceResult,
+        examsResult,
+        feeResult,
+      ] = await Promise.allSettled([
+        getAllStudents({}, { force }),
+        getAllSubjects(),
+        getTeachers({ force }),
+        getHolidayCalendar(),
+        getAttendanceRecords(),
+        getExaminationsApi(),
+        getFeeDashboard(),
+      ])
+
+      const studentsResponse =
+        studentsResult.status === 'fulfilled' ? studentsResult.value : null
       const students = Array.isArray(studentsResponse?.students)
         ? studentsResponse.students
         : Array.isArray(studentsResponse)
@@ -166,7 +206,8 @@ function Dashboard({ initialView = 'dashboard' }) {
         .map(([name, value]) => ({ name, value }))
         .sort((a, b) => a.name.localeCompare(b.name))
 
-      const subjectsResponse = await getAllSubjects()
+      const subjectsResponse =
+        subjectsResult.status === 'fulfilled' ? subjectsResult.value : null
       const totalClasses =
         studentsByClass.length ||
         subjectsResponse?.summary?.total_classes ||
@@ -178,27 +219,28 @@ function Dashboard({ initialView = 'dashboard' }) {
         0
 
       let totalTeachers = 0
-      try {
-        const teachersResp = await getTeachers()
+      if (teachersResult.status === 'fulfilled') {
+        const teachersResp = teachersResult.value
         const teachersList = Array.isArray(teachersResp)
           ? teachersResp
           : teachersResp?.teachers || teachersResp?.data || teachersResp?.results || []
         if (teachersList.length > 0) totalTeachers = teachersList.length
-      } catch {
-        // Fallback
       }
 
-      try {
-        const holidaysResp = await getHolidayCalendar()
-        const holidaysList = Array.isArray(holidaysResp?.holidays) ? holidaysResp.holidays : []
-        if (holidaysList.length > 0) setRealHolidays(holidaysList.slice(0, 4))
-      } catch {
-        // Fallback
+      let nextHolidays = cachedDashboard?.realHolidays || []
+      if (holidaysResult.status === 'fulfilled') {
+        const holidaysList = Array.isArray(holidaysResult.value?.holidays)
+          ? holidaysResult.value.holidays
+          : []
+        if (holidaysList.length > 0) {
+          nextHolidays = holidaysList.slice(0, 4)
+          setRealHolidays(nextHolidays)
+        }
       }
 
-      // Fetch real attendance records for live analytics
-      try {
-        const attRes = await getAttendanceRecords()
+      let nextAttendanceStats = cachedDashboard?.attendanceStats || attendanceStats
+      if (attendanceResult.status === 'fulfilled') {
+        const attRes = attendanceResult.value
         const records = Array.isArray(attRes) ? attRes : attRes?.records || attRes?.data || []
         if (records.length > 0) {
           const present = records.filter((r) => r.status === 'present').length
@@ -233,52 +275,52 @@ function Dashboard({ initialView = 'dashboard' }) {
             }
           })
 
-          setAttendanceStats({
+          nextAttendanceStats = {
             present,
             absent,
             rate,
             dailyTrend,
-          })
+          }
+          setAttendanceStats(nextAttendanceStats)
         }
-      } catch {
-        // Fallback
       }
 
-      // Fetch real examinations
-      try {
-        const examsResp = await getExaminationsApi()
-        const examList = Array.isArray(examsResp)
+      let nextExams = []
+      if (examsResult.status === 'fulfilled') {
+        const examsResp = examsResult.value
+        nextExams = Array.isArray(examsResp)
           ? examsResp
           : examsResp?.examinations || examsResp?.data || []
-        setRealExams(examList)
-      } catch {
+        setRealExams(nextExams)
+      } else {
         setRealExams([])
       }
 
-      // Fetch real fee dashboard metrics
-      try {
-        const feeResp = await getFeeDashboard()
-        if (feeResp?.data) {
-          setFeeStats({
-            total_collected: feeResp.data.kpis?.total_collected || 0,
-            collected_this_month: feeResp.data.kpis?.collected_this_month || 0,
-            collected_today: feeResp.data.kpis?.collected_today || 0,
-            transactions_this_month: feeResp.data.kpis?.transactions_this_month || 0,
-            pending_dues: feeResp.data.kpis?.pending_dues || 0,
-            pending_students_count: feeResp.data.kpis?.pending_students_count || 0,
-            total_transactions: feeResp.data.kpis?.total_transactions || 0,
-            online_percentage: feeResp.data.kpis?.online_percentage || 0,
-            cash_percentage: feeResp.data.kpis?.cash_percentage || 0,
-            dominant_mode: feeResp.data.kpis?.dominant_mode || 'No transactions',
-            monthly_trends: Array.isArray(feeResp.data.monthly_trends) ? feeResp.data.monthly_trends : [],
-            category_breakdown: Array.isArray(feeResp.data.category_breakdown) ? feeResp.data.category_breakdown : [],
-          })
+      let nextFeeStats = feeStats
+      if (feeResult.status === 'fulfilled' && feeResult.value?.data) {
+        const kpis = feeResult.value.data.kpis || {}
+        nextFeeStats = {
+          total_collected: kpis.total_collected || 0,
+          collected_this_month: kpis.collected_this_month || 0,
+          collected_today: kpis.collected_today || 0,
+          transactions_this_month: kpis.transactions_this_month || 0,
+          pending_dues: kpis.pending_dues || 0,
+          pending_students_count: kpis.pending_students_count || 0,
+          total_transactions: kpis.total_transactions || 0,
+          online_percentage: kpis.online_percentage || 0,
+          cash_percentage: kpis.cash_percentage || 0,
+          dominant_mode: kpis.dominant_mode || 'No transactions',
+          monthly_trends: Array.isArray(feeResult.value.data.monthly_trends)
+            ? feeResult.value.data.monthly_trends
+            : [],
+          category_breakdown: Array.isArray(feeResult.value.data.category_breakdown)
+            ? feeResult.value.data.category_breakdown
+            : [],
         }
-      } catch {
-        // Fallback
+        setFeeStats(nextFeeStats)
       }
 
-      setDashboardData({
+      const nextDashboardData = {
         totalStudents,
         totalClasses,
         totalSubjects,
@@ -286,9 +328,21 @@ function Dashboard({ initialView = 'dashboard' }) {
         studentsByClass,
         studentsBySection,
         loading: false,
+      }
+      setDashboardData(nextDashboardData)
+
+      setCacheValue(DASHBOARD_CACHE_KEY, {
+        realStudents: students,
+        realHolidays: nextHolidays,
+        realExams: nextExams,
+        feeStats: nextFeeStats,
+        attendanceStats: nextAttendanceStats,
+        dashboardData: nextDashboardData,
       })
     } catch (error) {
       console.error('Failed to fetch dashboard data:', error)
+    } finally {
+      setDashboardData((prev) => ({ ...prev, loading: false }))
     }
   }
 
@@ -306,14 +360,21 @@ function Dashboard({ initialView = 'dashboard' }) {
 
   useEffect(() => {
     const pathname = location.pathname
-    const mappedView = routeViewMap[pathname]
+    const mappedView =
+      routeViewMap[pathname] ||
+      (pathname.startsWith('/examinations/') ? 'examinationManagement' : undefined)
 
     if (loginType === 'student') {
-      if (!['/attendance', '/result-view'].includes(pathname)) {
+      if (!['/attendance', '/result-view', '/my-account'].includes(pathname)) {
         navigate('/attendance', { replace: true })
         return
       }
-      const nextView = pathname === '/attendance' ? 'attendance' : 'result'
+      const nextView =
+        pathname === '/attendance'
+          ? 'attendance'
+          : pathname === '/my-account'
+          ? 'myAccount'
+          : 'result'
       if (activeView !== nextView) setActiveView(nextView)
       return
     }
@@ -330,6 +391,7 @@ function Dashboard({ initialView = 'dashboard' }) {
         '/help',
         '/help-center',
         '/result-view',
+        '/my-account',
       ]
       const isAllowed = teacherAllowedRoutes.some(
         (prefix) => pathname === prefix || pathname.startsWith(prefix + '/')
@@ -357,7 +419,7 @@ function Dashboard({ initialView = 'dashboard' }) {
 
   useEffect(() => {
     if (loginType !== 'student' && !isTeacher && activeView === 'dashboard') {
-      fetchDashboardData()
+      fetchDashboardData({ background: Boolean(getCachedValue(DASHBOARD_CACHE_KEY)) })
     }
   }, [loginType, activeView, isTeacher])
 
@@ -593,20 +655,25 @@ function Dashboard({ initialView = 'dashboard' }) {
         {/* ================= MAIN DASHBOARD BODY ================= */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-7">
           {loginType !== 'student' && !isTeacher && activeView === 'dashboard' && (
-            <div className="mx-auto flex max-w-[1600px] flex-col gap-6 xl:flex-row xl:items-start">
+            dashboardData.loading ? (
+              <div className="mx-auto flex max-w-[1600px] items-center justify-center min-h-[480px]">
+                <PageLoader message="Loading Campus Dashboard & Realtime Analytics..." fullScreen={false} />
+              </div>
+            ) : (
+              <div className="mx-auto flex max-w-[1600px] flex-col gap-6 xl:flex-row xl:items-start">
 
               {/* ================= CENTER / LEFT BROAD COLUMN ================= */}
               <div className="flex-1 min-w-0 space-y-6">
 
                 {/* 1. Hero Greeting Box matching Reference Image */}
-                <div className="dashboard-card-hover anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs">
+                <div className="anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5 text-[11px] font-bold text-sky-700 tracking-wider uppercase">
                         <span className="material-symbols-outlined text-[15px] leading-none text-sky-600 animate-pulse">calendar_today</span>
                         <span>{todayFormatted.toUpperCase()} · TERM 2 ONGOING</span>
                       </div>
-                      <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+                      <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
                         <span>{timeGreeting}, {displayName}</span>
                         <span className="text-2xl inline-block hover:rotate-12 hover:scale-110 transition-transform cursor-default">👋</span>
                       </h1>
@@ -712,115 +779,115 @@ function Dashboard({ initialView = 'dashboard' }) {
                     <span className="text-xs text-slate-400 font-medium">Updated in real time</span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
                     {/* KPI 1: TOTAL STUDENTS (Soft Blue Lite Gradient) */}
-                    <div className="dashboard-kpi-hover group cursor-pointer relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-50/90 via-sky-50/40 to-white p-5 border border-blue-200/70 shadow-xs transition-all hover:border-blue-300 hover:shadow-md hover:from-blue-100/60">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-blue-700 transition-colors">
-                          TOTAL STUDENTS
-                        </span>
-                        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-100/80 text-blue-600 border border-blue-200/60 group-hover:scale-115 group-hover:bg-blue-600 group-hover:text-white transition-all duration-200 shadow-2xs">
-                          <span className="material-symbols-outlined text-[19px]">groups</span>
+                    <div className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-white via-white to-blue-50/85 p-4 border border-slate-200/80 shadow-xs">
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+                            TOTAL STUDENTS
+                          </span>
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
+                            <span className="material-symbols-outlined text-[17px]">groups</span>
+                          </div>
                         </div>
-                      </div>
-                      <div className="mt-2.5">
-                        <p className="text-3xl font-black text-slate-900 tracking-tight group-hover:text-blue-600 transition-colors">
+                        <p className="mt-1.5 text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-none">
                           {dashboardData.totalStudents.toLocaleString()}
                         </p>
-                        <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500">
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md group-hover:bg-blue-200/80 transition-colors">
-                            {realStudents.filter((s) => (s.status || 'active').toLowerCase() === 'active').length} Active
-                          </span>
-                          <span className="text-[11px] text-slate-500 font-medium">
-                            {dashboardData.studentsByClass.length} Classes · {dashboardData.studentsBySection.length} Sections
-                          </span>
-                        </div>
+                      </div>
+                      <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-1">
+                        <span className="inline-flex w-fit items-center text-[10.5px] font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-lg whitespace-nowrap">
+                          {realStudents.filter((s) => (s.status || 'active').toLowerCase() === 'active').length} Active
+                        </span>
+                        <span className="text-[11px] text-slate-500 font-medium truncate">
+                          {dashboardData.studentsByClass.length} Classes · {dashboardData.studentsBySection.length} Sections
+                        </span>
                       </div>
                     </div>
 
                     {/* KPI 2: CLASSROOMS (Soft Amber Lite Gradient) */}
-                    <div className="dashboard-kpi-hover group cursor-pointer relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-50/90 via-orange-50/40 to-white p-5 border border-amber-200/70 shadow-xs transition-all hover:border-amber-300 hover:shadow-md hover:from-amber-100/60">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-amber-700 transition-colors">
-                          CLASSROOMS
-                        </span>
-                        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100/80 text-amber-600 border border-amber-200/60 group-hover:scale-115 group-hover:bg-amber-500 group-hover:text-white transition-all duration-200 shadow-2xs">
-                          <span className="material-symbols-outlined text-[19px]">meeting_room</span>
+                    <div className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-white via-white to-amber-50/80 p-4 border border-slate-200/80 shadow-xs">
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+                            CLASSROOMS
+                          </span>
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
+                            <span className="material-symbols-outlined text-[17px]">meeting_room</span>
+                          </div>
                         </div>
-                      </div>
-                      <div className="mt-2.5">
-                        <p className="text-3xl font-black text-slate-900 tracking-tight group-hover:text-amber-600 transition-colors">
+                        <p className="mt-1.5 text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-none">
                           {dashboardData.totalClasses}
                         </p>
-                        <div className="mt-2.5 flex items-center justify-between text-xs">
-                          <span className="text-[11px] font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md group-hover:bg-amber-200/80 transition-colors">
-                            {dashboardData.studentsByClass.length > 0
-                              ? `${dashboardData.studentsByClass[0]?.name || ''} to ${dashboardData.studentsByClass[dashboardData.studentsByClass.length - 1]?.name || ''}`
-                              : 'Active Standards'}
-                          </span>
-                          <span className="text-[11px] font-medium text-slate-500">
-                            {dashboardData.totalStudents} Enrolled
-                          </span>
-                        </div>
+                      </div>
+                      <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-1">
+                        <span className="inline-flex w-fit items-center text-[10.5px] font-semibold text-amber-800 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded-lg whitespace-nowrap">
+                          {dashboardData.studentsByClass.length > 0
+                            ? `${dashboardData.studentsByClass[0]?.name || ''} to ${dashboardData.studentsByClass[dashboardData.studentsByClass.length - 1]?.name || ''}`
+                            : 'Active Standards'}
+                        </span>
+                        <span className="text-[11px] font-medium text-slate-500 truncate">
+                          {dashboardData.totalStudents} Students Enrolled
+                        </span>
                       </div>
                     </div>
 
                     {/* KPI 3: TEACHING FACULTY (Soft Emerald Lite Gradient) */}
-                    <div className="dashboard-kpi-hover group cursor-pointer relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-50/90 via-teal-50/40 to-white p-5 border border-emerald-200/70 shadow-xs transition-all hover:border-emerald-300 hover:shadow-md hover:from-emerald-100/60">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-emerald-700 transition-colors">
-                          TEACHING FACULTY
-                        </span>
-                        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100/80 text-emerald-600 border border-emerald-200/60 group-hover:scale-115 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-200 shadow-2xs">
-                          <span className="material-symbols-outlined text-[19px]">badge</span>
+                    <div className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-white via-white to-emerald-50/85 p-4 border border-slate-200/80 shadow-xs">
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+                            TEACHING FACULTY
+                          </span>
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
+                            <span className="material-symbols-outlined text-[17px]">badge</span>
+                          </div>
                         </div>
-                      </div>
-                      <div className="mt-2.5">
-                        <p className="text-3xl font-black text-slate-900 tracking-tight group-hover:text-emerald-600 transition-colors">
+                        <p className="mt-1.5 text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-none">
                           {dashboardData.totalTeachers}
                         </p>
-                        <div className="mt-2.5 flex items-center justify-between text-xs">
-                          <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-md group-hover:bg-emerald-200/80 transition-colors">
-                            {dashboardData.totalTeachers} Staff Registered
-                          </span>
-                          <span className="text-[11px] font-medium text-slate-500">
-                            {dashboardData.totalTeachers > 0 ? 'Faculty on Roll' : 'No staff added'}
-                          </span>
-                        </div>
+                      </div>
+                      <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-1">
+                        <span className="inline-flex w-fit items-center text-[10.5px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-lg whitespace-nowrap">
+                          {dashboardData.totalTeachers} Staff Registered
+                        </span>
+                        <span className="text-[11px] font-medium text-slate-500 truncate">
+                          {dashboardData.totalTeachers > 0 ? 'Faculty on Roll' : 'No staff added'}
+                        </span>
                       </div>
                     </div>
 
                     {/* KPI 4: FEE COLLECTION (Soft Purple Lite Gradient) */}
-                    <div className="dashboard-kpi-hover group cursor-pointer relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-50/90 via-violet-50/40 to-white p-5 border border-purple-200/70 shadow-xs transition-all hover:border-purple-300 hover:shadow-md hover:from-purple-100/60">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-purple-700 transition-colors">
-                          FEE COLLECTION
-                        </span>
-                        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-100/80 text-purple-600 border border-purple-200/60 group-hover:scale-115 group-hover:bg-purple-600 group-hover:text-white transition-all duration-200 shadow-2xs">
-                          <span className="material-symbols-outlined text-[19px]">trending_up</span>
+                    <div className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-white via-white to-purple-50/80 p-4 border border-slate-200/80 shadow-xs">
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+                            FEE COLLECTION
+                          </span>
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600 border border-purple-100">
+                            <span className="material-symbols-outlined text-[17px]">trending_up</span>
+                          </div>
                         </div>
-                      </div>
-                      <div className="mt-2.5">
-                        <p className="text-3xl font-black text-slate-900 tracking-tight group-hover:text-purple-600 transition-colors">
+                        <p className="mt-1.5 text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-none">
                           {feeStats.total_collected + feeStats.pending_dues > 0
                             ? `${Math.round((feeStats.total_collected / (feeStats.total_collected + feeStats.pending_dues)) * 100)}%`
                             : '0%'}
                         </p>
-                        <div className="mt-2.5 flex items-center justify-between text-xs">
-                          <span className="text-[11px] font-bold text-purple-800 bg-purple-100/80 px-2 py-0.5 rounded-md group-hover:bg-purple-200/80 transition-colors">
-                            ₹{Number(feeStats.total_collected || 0).toLocaleString('en-IN')} collected
-                          </span>
-                          <span className="text-[11px] font-medium text-slate-500">
-                            Dues ₹{Number(feeStats.pending_dues || 0).toLocaleString('en-IN')}
-                          </span>
-                        </div>
+                      </div>
+                      <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-1">
+                        <span className="inline-flex w-fit items-center text-[10.5px] font-semibold text-purple-800 bg-purple-50 border border-purple-100 px-2 py-0.5 rounded-lg whitespace-nowrap">
+                          ₹{Number(feeStats.total_collected || 0).toLocaleString('en-IN')} Collected
+                        </span>
+                        <span className="text-[11px] font-medium text-slate-500 truncate">
+                          Pending Dues ₹{Number(feeStats.pending_dues || 0).toLocaleString('en-IN')}
+                        </span>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* 3. Fee Collection & Revenue Analytics Card matching Reference Image */}
-                <div className="dashboard-card-hover anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-6">
+                <div className="anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-6">
                   {/* Card Header */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-start gap-3">
@@ -1188,7 +1255,7 @@ function Dashboard({ initialView = 'dashboard' }) {
                 </div>
 
                 {/* 4. Weekly Attendance Analytics Card */}
-                <div className="dashboard-card-hover anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-5">
+                <div className="anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
@@ -1324,7 +1391,7 @@ function Dashboard({ initialView = 'dashboard' }) {
               <div className="w-full xl:w-[320px] xl:shrink-0 space-y-5">
 
                 {/* 1. Interactive Calendar matching Reference Image */}
-                <div className="dashboard-card-hover anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
+                <div className="anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-slate-900">
                       {currentMonthYear}
@@ -1426,7 +1493,7 @@ function Dashboard({ initialView = 'dashboard' }) {
                 </div>
 
                 {/* 2. Upcoming Events & Tests matching Reference Image */}
-                <div className="dashboard-card-hover anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-4">
+                <div className="anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-slate-900">
                       Upcoming Events & Tests
@@ -1442,35 +1509,44 @@ function Dashboard({ initialView = 'dashboard' }) {
                         No upcoming events or tests scheduled.
                       </div>
                     ) : (
-                      upcomingEventsList.map((ev) => (
-                        <div
-                          key={ev.id}
-                          onClick={() => navigate(ev.badgeColor === 'purple' ? '/examinations' : '/attendance')}
-                          className="flex items-start gap-3 text-xs group cursor-pointer hover:bg-slate-50 hover:translate-x-1.5 p-2 rounded-xl transition-all duration-200 border border-transparent hover:border-slate-200/60 hover:shadow-2xs"
-                        >
+                      upcomingEventsList.map((ev) => {
+                        const isExamEvent = ev.badgeColor === 'purple'
+                        return (
                           <div
-                            className={`flex flex-col items-center justify-center h-10 w-10 shrink-0 rounded-xl font-black text-center group-hover:scale-105 transition-transform ${
-                              ev.badgeColor === 'amber'
-                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                : ev.badgeColor === 'purple'
-                                ? 'bg-purple-50 text-purple-700 border border-purple-200'
-                                : 'bg-sky-50 text-sky-700 border border-sky-200'
+                            key={ev.id}
+                            onClick={isExamEvent ? () => navigate('/examinations') : undefined}
+                            className={`flex items-start gap-3 text-xs p-2 rounded-xl border border-transparent ${
+                              isExamEvent
+                                ? 'group cursor-pointer hover:bg-slate-50 hover:translate-x-1.5 transition-all duration-200 hover:border-slate-200/60 hover:shadow-2xs'
+                                : ''
                             }`}
                           >
-                            <span className="text-[9px] uppercase leading-none font-bold">{ev.month}</span>
-                            <span className="text-sm leading-none font-black mt-0.5">{ev.day}</span>
-                          </div>
+                            <div
+                              className={`flex flex-col items-center justify-center h-10 w-10 shrink-0 rounded-xl font-black text-center ${
+                                isExamEvent ? 'group-hover:scale-105 transition-transform ' : ''
+                              }${
+                                ev.badgeColor === 'amber'
+                                  ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                  : ev.badgeColor === 'purple'
+                                  ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                                  : 'bg-sky-50 text-sky-700 border border-sky-200'
+                              }`}
+                            >
+                              <span className="text-[9px] uppercase leading-none font-bold">{ev.month}</span>
+                              <span className="text-sm leading-none font-black mt-0.5">{ev.day}</span>
+                            </div>
 
-                          <div className="min-w-0 flex-1">
-                            <p className="font-bold text-slate-900 leading-tight group-hover:text-blue-600 transition-colors">
-                              {ev.title}
-                            </p>
-                            <p className="text-[10.5px] text-slate-500 truncate mt-0.5">
-                              {ev.subtitle}
-                            </p>
+                            <div className="min-w-0 flex-1">
+                              <p className={`font-bold text-slate-900 leading-tight ${isExamEvent ? 'group-hover:text-blue-600 transition-colors' : ''}`}>
+                                {ev.title}
+                              </p>
+                              <p className="text-[10.5px] text-slate-500 truncate mt-0.5">
+                                {ev.subtitle}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      ))
+                        )
+                      })
                     )}
                   </div>
 
@@ -1486,7 +1562,7 @@ function Dashboard({ initialView = 'dashboard' }) {
                 </div>
 
                 {/* 3. Preserved Pinned Notes */}
-                <div className="dashboard-card-hover anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
+                <div className="anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-[17px] text-amber-500 animate-bounce">push_pin</span>
@@ -1551,40 +1627,58 @@ function Dashboard({ initialView = 'dashboard' }) {
                 </div>
 
                 {/* 4. Preserved Student Directory Quick Roster */}
-                <div className="dashboard-card-hover anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
+                <div className="anim-dashboard-enter rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-slate-900">
                       Student Directory
                     </h3>
                     <button
                       onClick={() => navigate('/students')}
-                      className="text-xs font-bold text-blue-600 hover:text-blue-800 hover:translate-x-1 transition-all"
+                      className="text-xs font-bold text-blue-600 hover:text-blue-800 hover:translate-x-1 transition-all cursor-pointer"
                     >
                       View All →
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={selectedClassFilter}
-                      onChange={(e) => setSelectedClassFilter(e.target.value)}
-                      className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:outline-none cursor-pointer flex-1"
-                    >
-                      <option value="all">All Classes</option>
-                      {dashboardData.studentsByClass.map((c) => (
-                        <option key={c.class} value={c.class}>Class {c.name}</option>
-                      ))}
-                    </select>
+                  <div className="flex items-center gap-2 relative z-20">
+                    <div className="flex-1 min-w-0">
+                      <ThemedSelect
+                        value={selectedClassFilter}
+                        onChange={(val) => setSelectedClassFilter(val)}
+                        options={[
+                          { value: 'all', label: 'All Classes' },
+                          ...dashboardData.studentsByClass.map((c) => ({
+                            value: c.class,
+                            label: `Class ${c.name}`,
+                          })),
+                        ]}
+                        placeholder="All Classes"
+                        className="w-full h-8 px-2.5 text-xs bg-white border border-slate-200 rounded-lg font-medium text-slate-700 flex items-center justify-between gap-1 hover:border-slate-300 transition-colors cursor-pointer"
+                        menuClassName="!min-w-[165px]"
+                      />
+                    </div>
 
-                    <select
-                      value={selectedSectionFilter}
-                      onChange={(e) => setSelectedSectionFilter(e.target.value)}
-                      className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:outline-none cursor-pointer"
-                    >
-                      <option value="all">Section</option>
-                      <option value="A">Sec A</option>
-                      <option value="B">Sec B</option>
-                    </select>
+                    <div className="w-[100px] shrink-0">
+                      <ThemedSelect
+                        value={selectedSectionFilter}
+                        onChange={(val) => setSelectedSectionFilter(val)}
+                        options={[
+                          { value: 'all', label: 'Section' },
+                          ...(dashboardData.studentsBySection.length > 0
+                            ? dashboardData.studentsBySection.map((s) => ({
+                                value: s.name,
+                                label: `Sec ${s.name}`,
+                              }))
+                            : [
+                                { value: 'A', label: 'Sec A' },
+                                { value: 'B', label: 'Sec B' },
+                              ]),
+                        ]}
+                        placeholder="Section"
+                        className="w-full h-8 px-2.5 text-xs bg-white border border-slate-200 rounded-lg font-medium text-slate-700 flex items-center justify-between gap-1 hover:border-slate-300 transition-colors cursor-pointer"
+                        menuClassName="right-0 left-auto !min-w-[125px]"
+                      />
+                    </div>
                   </div>
 
                   <div className="space-y-1">
@@ -1601,15 +1695,14 @@ function Dashboard({ initialView = 'dashboard' }) {
                         return (
                           <div
                             key={s.id || idx}
-                            onClick={() => navigate('/students')}
-                            className="flex items-center justify-between text-xs py-1.5 px-2 rounded-lg hover:bg-slate-100 hover:translate-x-1 transition-all duration-150 cursor-pointer group"
+                            className="flex items-center justify-between text-xs py-1.5 px-2 rounded-lg"
                           >
                             <div className="flex items-center gap-2">
-                              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 group-hover:bg-blue-100 group-hover:text-blue-700 text-slate-800 font-bold text-[11px] transition-colors">
+                              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-slate-800 font-bold text-[11px]">
                                 {name.charAt(0).toUpperCase()}
                               </div>
                               <div className="min-w-0">
-                                <p className="font-semibold text-slate-900 group-hover:text-blue-600 leading-tight truncate max-w-[120px] transition-colors">
+                                <p className="font-semibold text-slate-900 leading-tight truncate max-w-[120px]">
                                   {name}
                                 </p>
                                 <p className="text-[10px] text-slate-400">
@@ -1630,6 +1723,7 @@ function Dashboard({ initialView = 'dashboard' }) {
               </div>
 
             </div>
+            )
           )}
 
           {isTeacher && activeView === 'dashboard' && (
@@ -1653,7 +1747,7 @@ function Dashboard({ initialView = 'dashboard' }) {
             </div>
           )}
           {!isTeacher && activeView === 'subject' && (
-            <div className="w-full bg-white rounded-2xl border border-slate-200 p-6 shadow-xs"><Subject /></div>
+            <div className="w-full"><Subject /></div>
           )}
           {activeView === 'uploadMarks' && (
             <div className="w-full"><UploadMarks /></div>
@@ -1680,13 +1774,24 @@ function Dashboard({ initialView = 'dashboard' }) {
             <div className="w-full"><DocumentManagement /></div>
           )}
           {activeView === 'examinationManagement' && (
-            <div className="w-full"><ExaminationManagement /></div>
+            <div className="w-full">
+              <ExaminationManagement
+                initialTab={
+                  location.pathname.startsWith('/examinations/')
+                    ? location.pathname.split('/')[2] || 'overview'
+                    : 'overview'
+                }
+              />
+            </div>
           )}
           {activeView === 'timetable' && (
             <div className="w-full"><TimetableManagement /></div>
           )}
           {activeView === 'helpCenter' && (
             <div className="w-full"><HelpCenter /></div>
+          )}
+          {activeView === 'myAccount' && (
+            <div className="w-full"><MyAccount /></div>
           )}
         </div>
 

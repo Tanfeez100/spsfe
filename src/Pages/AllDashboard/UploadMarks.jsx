@@ -5,6 +5,7 @@ import { submitMarks, getMarks, publishResults } from '../../Api/marks'
 import { getSubjectsForClass } from '../../Api/subjects'
 import { FORMATTED_CLASS_OPTIONS, SECTION_OPTIONS } from '../../constants/schoolOptions'
 import { getUser } from '../../Api/auth'
+import ThemedSelect from '../../Components/ThemedSelect'
 
 // Grade calculation helper based on standard scale
 const calculateGrade = (total, max = 100) => {
@@ -642,160 +643,170 @@ export default function UploadMarks() {
         className="hidden"
       />
 
-      {/* ================= 1. TOP HEADER & ACTION BUTTONS ================= */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* ================= 1. TOP HEADER & ACTION BAR ================= */}
+      <div className="space-y-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-            SPS / ACADEMICS / MARKS
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#0f1e36] tracking-tight mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
             Marks Entry & Assessment Sheet
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Ek student ke sabhi subjects ke marks ek saath submit karein.
-          </p>
         </div>
 
-        {/* Global Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Fast-Track Link */}
-          <button
-            type="button"
-            onClick={() => window.location.href = '/result-view'}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 px-3.5 py-2.5 text-xs font-bold shadow-2xs transition-all"
-            title="Fast-Track: Upload entire class Excel to create students and save marks in 1 step"
-          >
-            <span className="material-symbols-outlined text-base">upload_file</span>
-            <span>Fast-Track Excel Importer →</span>
-          </button>
-          {/* Publication Status Badge */}
-          {isClassPublished ? (
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700 shadow-2xs">
-              <span className="material-symbols-outlined text-base text-emerald-600">verified</span>
-              <span>Result Published</span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-bold text-amber-700 shadow-2xs">
-              <span className="material-symbols-outlined text-base text-amber-600">edit_document</span>
-              <span>Result Draft</span>
-            </span>
-          )}
-
-          {/* Publish Result Button */}
-          <button
-            onClick={handlePublishResults}
-            disabled={isPublishing || students.length === 0}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all active:scale-[0.98] disabled:opacity-50 ${
-              isClassPublished
-                ? 'bg-emerald-600 hover:bg-emerald-700'
-                : 'bg-emerald-600 hover:bg-emerald-700'
-            }`}
-            title="Publish official evaluation results for this class and terminal"
-          >
-            <span className="material-symbols-outlined text-base">
-              {isPublishing ? 'sync' : isClassPublished ? 'published_with_changes' : 'campaign'}
-            </span>
-            <span>{isPublishing ? 'Publishing...' : isClassPublished ? 'Re-publish Result' : 'Publish Result'}</span>
-          </button>
-
-          {activeTab === 'view_all' ? (
-            <button
-              onClick={handleExportClassMarksheetExcel}
-              disabled={students.length === 0}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 transition-colors disabled:opacity-50"
-            >
-              <span className="material-symbols-outlined text-base text-emerald-600">download</span>
-              <span>Export Excel</span>
-            </button>
-          ) : (
-            <>
+        {/* Global Action Buttons in Single Row Theme Bar */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-xs overflow-hidden">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+            {/* Submit Student Marks (Primary Navy Pill) */}
+            {activeTab !== 'view_all' && (
               <button
-                onClick={handleSaveStudentDraft}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 transition-colors"
-                title="Save draft for this student"
-              >
-                <span className="material-symbols-outlined text-base text-slate-500">bookmark</span>
-                <span>Save Draft</span>
-              </button>
-
-              <button
+                type="button"
                 onClick={() => handleSubmitStudentMarks(false)}
                 disabled={isSubmitting || !currentStudent}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0f1e36] hover:bg-[#162a4a] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all active:scale-[0.98] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#132c4e] hover:bg-[#0f1e36] px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition-all shrink-0 disabled:opacity-50 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-base text-amber-300">save</span>
+                <span className="material-symbols-outlined text-base text-white">save</span>
                 <span>{isSubmitting ? 'Saving...' : 'Submit Student Marks'}</span>
               </button>
+            )}
 
-              {currentStudentIndex < students.length - 1 && (
+            {/* Publication Status */}
+            {isClassPublished ? (
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-700 shrink-0">
+                <span className="material-symbols-outlined text-base text-slate-400">verified</span>
+                <span>Result Published</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 shrink-0">
+                <span className="material-symbols-outlined text-base text-slate-400">edit_document</span>
+                <span>Result Draft</span>
+              </span>
+            )}
+
+            {/* Publish Result Button */}
+            <button
+              type="button"
+              onClick={handlePublishResults}
+              disabled={isPublishing || students.length === 0}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all shrink-0 disabled:opacity-50 cursor-pointer"
+              title="Publish official evaluation results for this class and terminal"
+            >
+              <span className="material-symbols-outlined text-base text-slate-400">
+                {isPublishing ? 'sync' : isClassPublished ? 'published_with_changes' : 'campaign'}
+              </span>
+              <span>{isPublishing ? 'Publishing...' : isClassPublished ? 'Re-publish Result' : 'Publish Result'}</span>
+            </button>
+
+            {activeTab === 'view_all' ? (
+              <button
+                type="button"
+                onClick={handleExportClassMarksheetExcel}
+                disabled={students.length === 0}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all shrink-0 disabled:opacity-50 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-base text-slate-400">download</span>
+                <span>Export Excel</span>
+              </button>
+            ) : (
+              <>
                 <button
-                  onClick={() => handleSubmitStudentMarks(true)}
-                  disabled={isSubmitting || !currentStudent}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all active:scale-[0.98] disabled:opacity-50"
+                  type="button"
+                  onClick={handleSaveStudentDraft}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all shrink-0 cursor-pointer"
+                  title="Save draft for this student"
                 >
-                  <span>Save & Next Student</span>
-                  <span className="material-symbols-outlined text-base">arrow_forward</span>
+                  <span className="material-symbols-outlined text-base text-slate-400">bookmark</span>
+                  <span>Save Draft</span>
                 </button>
-              )}
-            </>
-          )}
+
+                {currentStudentIndex < students.length - 1 && (
+                  <button
+                    type="button"
+                    onClick={() => handleSubmitStudentMarks(true)}
+                    disabled={isSubmitting || !currentStudent}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all shrink-0 disabled:opacity-50 cursor-pointer"
+                  >
+                    <span>Save & Next Student</span>
+                    <span className="material-symbols-outlined text-base text-slate-400">arrow_forward</span>
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
 
       {/* ================= 2. TOP METRIC CARDS (4 ROW) ================= */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Card 1: Selected Terminal */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs transition-shadow hover:shadow-xs">
+        <div
+          className="rounded-2xl border border-slate-200/80 p-4 shadow-xs"
+          style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(248, 250, 252, 0.9) 100%)' }}
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">Exam Terminal</span>
-            <span className="material-symbols-outlined text-lg text-slate-400">calendar_month</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Exam Terminal</span>
+            <div className="w-8 h-8 rounded-lg bg-slate-100/80 text-slate-500 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[18px]">calendar_month</span>
+            </div>
           </div>
-          <p className="text-2xl font-black text-[#0f1e36] mt-2">{examType}</p>
-          <span className="inline-block text-[11px] font-semibold text-slate-400 mt-2">
+          <p className="text-lg sm:text-xl font-bold text-[#0f1e36] mt-1.5 tracking-tight">{examType}</p>
+          <span className="inline-block text-[11px] font-medium text-slate-400 mt-1.5">
             Active Evaluation Terminal
           </span>
         </div>
 
         {/* Card 2: Selected Student */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs transition-shadow hover:shadow-xs">
+        <div
+          className="rounded-2xl border border-slate-200/80 p-4 shadow-xs"
+          style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(239, 246, 255, 0.85) 100%)' }}
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">Current Student</span>
-            <span className="material-symbols-outlined text-lg text-slate-400">person</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Current Student</span>
+            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[18px]">person</span>
+            </div>
           </div>
-          <p className="text-lg font-black text-[#0f1e36] mt-2 truncate">
+          <p className="text-base sm:text-lg font-bold text-[#0f1e36] mt-1.5 truncate tracking-tight">
             {currentStudent ? `${currentStudent.name}` : 'No student selected'}
           </p>
-          <p className="text-[11px] font-semibold text-blue-600 mt-1">
+          <p className="text-[11px] font-medium text-blue-600 mt-1.5">
             {currentStudent ? `Roll: ${currentStudent.roll_no || currentStudent.roll || '—'}` : '—'} · {selectedClass}
           </p>
         </div>
 
         {/* Card 3: Subjects in this Class */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs transition-shadow hover:shadow-xs">
+        <div
+          className="rounded-2xl border border-slate-200/80 p-4 shadow-xs"
+          style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(238, 242, 255, 0.85) 100%)' }}
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">Class Subjects</span>
-            <span className="material-symbols-outlined text-lg text-slate-400">menu_book</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Class Subjects</span>
+            <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[18px]">menu_book</span>
+            </div>
           </div>
-          <p className="text-2xl font-black text-[#0f1e36] mt-2">{subjectsList.length} Subjects</p>
-          <p className="text-[11px] font-semibold text-slate-500 mt-2 truncate">
+          <p className="text-lg sm:text-xl font-bold text-[#0f1e36] mt-1.5 tracking-tight">{subjectsList.length} Subjects</p>
+          <p className="text-[11px] font-medium text-slate-500 mt-1.5 truncate">
             Total Max: {studentSummary.totalMax} Marks
           </p>
         </div>
 
         {/* Card 4: Class Evaluation Progress */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs transition-shadow hover:shadow-xs">
+        <div
+          className="rounded-2xl border border-slate-200/80 p-4 shadow-xs"
+          style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(236, 253, 245, 0.85) 100%)' }}
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">Class Progress</span>
-            <span className="material-symbols-outlined text-lg text-slate-400">grading</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Class Progress</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[18px]">grading</span>
+            </div>
           </div>
-          <p className="text-2xl font-black text-[#15803d] mt-2">{classProgress.percent}%</p>
-          <div className="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
+          <p className="text-lg sm:text-xl font-bold text-[#15803d] mt-1.5 tracking-tight">{classProgress.percent}%</p>
+          <div className="w-full bg-slate-100 rounded-full h-1.5 mt-1.5 overflow-hidden">
             <div
               className="bg-[#15803d] h-full rounded-full transition-all duration-500"
               style={{ width: `${classProgress.percent}%` }}
             />
           </div>
-          <p className="text-[11px] font-semibold text-slate-500 mt-2">
+          <p className="text-[11px] font-medium text-slate-500 mt-1.5">
             {classProgress.graded} of {classProgress.total} students graded
           </p>
         </div>
@@ -860,45 +871,43 @@ export default function UploadMarks() {
           {/* 1. Terminal Selector */}
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Terminal</label>
-            <select
+            <ThemedSelect
+              portal
               value={examType}
-              onChange={(e) => setExamType(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none transition-colors"
-            >
-              <option value="First">First</option>
-              <option value="Second">Second</option>
-              <option value="Third">Third</option>
-              <option value="Annual">Annual</option>
-            </select>
+              onChange={(val) => setExamType(val)}
+              options={['First', 'Second', 'Third', 'Annual']}
+              className="w-full h-9 rounded-xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+            />
           </div>
 
           {/* 2. Class Selector (Only up to Class 8) */}
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Class (Up to 8)</label>
-            <select
+            <ThemedSelect
+              portal
               value={selectedClass}
-              onChange={(e) => setSelectedClass(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none transition-colors"
-            >
-              {FORMATTED_CLASS_OPTIONS.map((cls) => (
-                <option key={cls} value={cls}>{cls}</option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedClass(val)}
+              options={FORMATTED_CLASS_OPTIONS}
+              className="w-full h-9 rounded-xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+            />
           </div>
 
           {/* 3. Section Selector */}
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Section</label>
-            <select
+            <ThemedSelect
+              portal
               value={selectedSection}
-              onChange={(e) => setSelectedSection(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none transition-colors"
-            >
-              {SECTION_OPTIONS.map((sec) => (
-                <option key={sec} value={`Section ${sec}`}>Section {sec}</option>
-              ))}
-              <option value="Section D">Section D</option>
-            </select>
+              onChange={(val) => setSelectedSection(val)}
+              options={[
+                ...SECTION_OPTIONS.map((sec) => ({
+                  value: `Section ${sec}`,
+                  label: `Section ${sec}`,
+                })),
+                { value: 'Section D', label: 'Section D' },
+              ]}
+              className="w-full h-9 rounded-xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+            />
           </div>
 
           {/* 4. Adaptive: Student Selector in 'entry' mode vs Search in 'view_all' mode */}
@@ -916,38 +925,36 @@ export default function UploadMarks() {
                   type="button"
                   onClick={handlePrevStudent}
                   disabled={currentStudentIndex <= 0}
-                  className="h-8 w-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center shrink-0"
+                  className="h-9 w-8 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center shrink-0 cursor-pointer"
                   title="Previous Student"
                 >
                   ‹
                 </button>
 
-                <select
-                  value={selectedStudentId}
-                  onChange={(e) => setSelectedStudentId(e.target.value)}
-                  disabled={students.length === 0}
-                  className="w-full rounded-xl border border-blue-300 bg-blue-50/30 px-3 py-2 text-xs font-bold text-[#0f1e36] focus:border-blue-600 focus:bg-white focus:outline-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  {students.length === 0 ? (
-                    <option value="">No active students found in this class</option>
-                  ) : (
-                    students.map((st) => {
+                <div className="flex-1 min-w-0">
+                  <ThemedSelect
+                    portal
+                    disabled={students.length === 0}
+                    value={selectedStudentId}
+                    onChange={(val) => setSelectedStudentId(val)}
+                    placeholder="No active students found in this class"
+                    options={students.map((st) => {
                       const roll = st.roll_no || st.roll || '—'
                       const isGraded = classMarksMap[st.id] && Object.keys(classMarksMap[st.id]).length > 0
-                      return (
-                        <option key={st.id} value={st.id}>
-                          Roll {roll} · {st.name} {isGraded ? '✓' : ''}
-                        </option>
-                      )
-                    })
-                  )}
-                </select>
+                      return {
+                        value: st.id,
+                        label: `Roll ${roll} · ${st.name}${isGraded ? ' ✓' : ''}`,
+                      }
+                    })}
+                    className="w-full h-9 rounded-xl border border-blue-300 bg-blue-50/30 px-3 text-xs font-bold text-[#0f1e36] hover:border-blue-400 transition"
+                  />
+                </div>
 
                 <button
                   type="button"
                   onClick={handleNextStudent}
                   disabled={currentStudentIndex >= students.length - 1 || students.length === 0}
-                  className="h-8 w-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center shrink-0"
+                  className="h-9 w-8 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center shrink-0 cursor-pointer"
                   title="Next Student"
                 >
                   ›

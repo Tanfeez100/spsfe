@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CLASS_OPTIONS, SECTION_OPTIONS } from '../../../constants/schoolOptions';
+import ThemedSelect from '../../../Components/ThemedSelect';
 
 export default function SlotEditorModal({
   isOpen,
@@ -138,41 +139,36 @@ export default function SlotEditorModal({
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                 Day of Week
               </label>
-              <select
+              <ThemedSelect
+                portal
                 value={formData.weekday}
-                onChange={(e) => setFormData((prev) => ({ ...prev, weekday: e.target.value }))}
-                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-              >
-                {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setFormData((prev) => ({ ...prev, weekday: val }))}
+                options={['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']}
+                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:border-slate-400 transition"
+              />
             </div>
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                 Period
               </label>
-              <select
+              <ThemedSelect
+                portal
                 value={formData.period_number}
-                onChange={(e) => handlePeriodChange(e.target.value)}
-                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-              >
-                {periods.map((p) => (
-                  <option key={p.id || p.period_number} value={p.period_number}>
-                    {p.name} ({p.start_time} - {p.end_time})
-                  </option>
-                ))}
-                {periods.length === 0 && (
-                  [1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                    <option key={n} value={n}>
-                      Period {n}
-                    </option>
-                  ))
-                )}
-              </select>
+                onChange={(val) => handlePeriodChange(val)}
+                options={
+                  periods.length > 0
+                    ? periods.map((p) => ({
+                        value: p.period_number,
+                        label: `${p.name} (${p.start_time} - ${p.end_time})`,
+                      }))
+                    : [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+                        value: n,
+                        label: `Period ${n}`,
+                      }))
+                }
+                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:border-slate-400 transition"
+              />
             </div>
           </div>
 
@@ -182,34 +178,32 @@ export default function SlotEditorModal({
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                 Class
               </label>
-              <select
+              <ThemedSelect
+                portal
                 value={formData.class_name}
-                onChange={(e) => setFormData((prev) => ({ ...prev, class_name: e.target.value }))}
-                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-              >
-                {CLASS_OPTIONS.map((c) => (
-                  <option key={c} value={c}>
-                    {['Nursery', 'LKG', 'UKG'].includes(c) ? c : `Class ${c}`}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setFormData((prev) => ({ ...prev, class_name: val }))}
+                options={CLASS_OPTIONS.map((c) => ({
+                  value: c,
+                  label: ['Nursery', 'LKG', 'UKG'].includes(c) ? c : `Class ${c}`,
+                }))}
+                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:border-slate-400 transition"
+              />
             </div>
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                 Section
               </label>
-              <select
+              <ThemedSelect
+                portal
                 value={formData.section}
-                onChange={(e) => setFormData((prev) => ({ ...prev, section: e.target.value }))}
-                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-              >
-                {SECTION_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    Section {s}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setFormData((prev) => ({ ...prev, section: val }))}
+                options={SECTION_OPTIONS.map((s) => ({
+                  value: s,
+                  label: `Section ${s}`,
+                }))}
+                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:border-slate-400 transition"
+              />
             </div>
           </div>
 
@@ -219,21 +213,22 @@ export default function SlotEditorModal({
               Subject <span className="text-rose-500">*</span>
             </label>
             <div className="flex gap-2">
-              <select
-                value={formData.subject_name}
-                onChange={(e) => handleSubjectChange(e.target.value)}
-                className="flex-1 h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-              >
-                <option value="">-- Select Subject --</option>
-                {subjects.map((s) => (
-                  <option key={s.id || s.name} value={s.name}>
-                    {s.name} {s.code ? `(${s.code})` : ''}
-                  </option>
-                ))}
-                {subjects.length === 0 && (
-                  <option value="" disabled>No subjects found in database</option>
-                )}
-              </select>
+              <div className="flex-1">
+                <ThemedSelect
+                  portal
+                  value={formData.subject_name}
+                  onChange={(val) => handleSubjectChange(val)}
+                  placeholder="-- Select Subject --"
+                  options={[
+                    { value: '', label: '-- Select Subject --' },
+                    ...subjects.map((s) => ({
+                      value: s.name,
+                      label: `${s.name}${s.code ? ` (${s.code})` : ''}`,
+                    })),
+                  ]}
+                  className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:border-slate-400 transition"
+                />
+              </div>
             </div>
           </div>
 
@@ -242,18 +237,19 @@ export default function SlotEditorModal({
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
               Assign Teacher
             </label>
-            <select
+            <ThemedSelect
+              portal
               value={formData.teacher_id}
-              onChange={(e) => handleTeacherChange(e.target.value)}
-              className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-            >
-              <option value="">-- No Teacher Assigned (Unassigned) --</option>
-              {teachers.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.fullName || t.name || t.employeeId} {t.designation ? `(${t.designation})` : ''}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => handleTeacherChange(val)}
+              options={[
+                { value: '', label: '-- No Teacher Assigned (Unassigned) --' },
+                ...teachers.map((t) => ({
+                  value: t.id,
+                  label: `${t.fullName || t.name || t.employeeId}${t.designation ? ` (${t.designation})` : ''}`,
+                })),
+              ]}
+              className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:border-slate-400 transition"
+            />
           </div>
 
           {/* Classroom / Room No & Status */}
@@ -275,14 +271,16 @@ export default function SlotEditorModal({
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                 Status
               </label>
-              <select
+              <ThemedSelect
+                portal
                 value={formData.status}
-                onChange={(e) => setFormData((prev) => ({ ...prev, status: e.target.value }))}
-                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-              >
-                <option value="draft">Draft (Private)</option>
-                <option value="published">Published (Active)</option>
-              </select>
+                onChange={(val) => setFormData((prev) => ({ ...prev, status: val }))}
+                options={[
+                  { value: 'draft', label: 'Draft (Private)' },
+                  { value: 'published', label: 'Published (Active)' },
+                ]}
+                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:border-slate-400 transition"
+              />
             </div>
           </div>
 

@@ -3,6 +3,9 @@ import { getFeeList } from '../../Api/fees'
 import * as XLSX from 'xlsx'
 import { CLASS_OPTIONS, SECTION_OPTIONS, normalizeSchoolClass } from '../../constants/schoolOptions'
 import { downloadInvoiceSlipPDF } from '../../utils/pdf/invoiceSlipPdf'
+import TableActionMenu from '../../Components/TableActionMenu'
+import ThemedSelect from '../../Components/ThemedSelect'
+import ThemedDatePicker from '../../Components/ThemedDatePicker'
 
 const getAvatarColor = (name = '', roll = '') => {
   const colors = [
@@ -289,7 +292,7 @@ function FeeList({ onViewInvoice, onViewReceipt, onPayFee }) {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between pb-5 border-b border-slate-100">
           {/* Title & Metadata */}
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-xl font-black text-slate-900 tracking-tight">Fee List</h2>
+            <h2 className="text-lg font-bold text-slate-900 tracking-tight">Fee List</h2>
             <span className="rounded-full bg-slate-100 text-slate-700 px-3 py-0.5 text-xs font-semibold">
               {filteredFeeList.length} records
             </span>
@@ -345,53 +348,47 @@ function FeeList({ onViewInvoice, onViewReceipt, onPayFee }) {
           {/* Dropdown Filters */}
           <div className="flex flex-wrap items-center gap-3">
             {/* Class Filter */}
-            <div>
+            <div className="min-w-[140px]">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                 Class
               </span>
-              <select
+              <ThemedSelect
                 value={classFilter}
-                onChange={(e) => setClassFilter(e.target.value)}
-                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs focus:border-blue-500 focus:outline-none cursor-pointer"
-              >
-                <option value="">All Classes</option>
-                {CLASS_OPTIONS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setClassFilter(val)}
+                options={[
+                  { value: '', label: 'All Classes' },
+                  ...CLASS_OPTIONS.map((c) => ({ value: c, label: c })),
+                ]}
+                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs hover:border-slate-300 transition"
+              />
             </div>
 
             {/* Section Filter */}
-            <div>
+            <div className="min-w-[140px]">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                 Section
               </span>
-              <select
+              <ThemedSelect
                 value={sectionFilter}
-                onChange={(e) => setSectionFilter(e.target.value)}
-                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs focus:border-blue-500 focus:outline-none cursor-pointer"
-              >
-                <option value="">All Sections</option>
-                {SECTION_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    Section {s}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setSectionFilter(val)}
+                options={[
+                  { value: '', label: 'All Sections' },
+                  ...SECTION_OPTIONS.map((s) => ({ value: s, label: `Section ${s}` })),
+                ]}
+                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs hover:border-slate-300 transition"
+              />
             </div>
 
             {/* Billing Month Filter */}
-            <div>
+            <div className="min-w-[165px]">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                 Billing Month
               </span>
-              <input
-                type="month"
+              <ThemedDatePicker
+                mode="month"
                 value={monthFilter}
                 onChange={(e) => setMonthFilter(e.target.value)}
-                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs focus:border-blue-500 focus:outline-none cursor-pointer"
+                className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs hover:border-slate-300 transition cursor-pointer"
               />
             </div>
 
@@ -623,13 +620,16 @@ function FeeList({ onViewInvoice, onViewReceipt, onPayFee }) {
 
                       {/* Action */}
                       <td className="py-3 px-4 text-center">
-                        <div className="flex items-center justify-center gap-1.5">
-                          {/* If Unpaid or Partial, Show Pay button */}
-                          {!isPaid && onPayFee && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onPayFee({
+                        <TableActionMenu
+                          items={[
+                            {
+                              key: 'pay',
+                              label: 'Collect / Pay Fee',
+                              icon: 'point_of_sale',
+                              tone: 'emerald',
+                              hidden: isPaid || !onPayFee,
+                              onClick: () =>
+                                onPayFee?.({
                                   class: fee.class,
                                   section: fee.section,
                                   roll_number: fee.roll_no,
@@ -638,49 +638,31 @@ function FeeList({ onViewInvoice, onViewReceipt, onPayFee }) {
                                   total_fee: totalFee,
                                   paid_amount: paidAmount,
                                   net_payable: netPayable,
-                                })
-                              }
-                              className="rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 text-xs font-bold shadow-2xs transition active:scale-95 cursor-pointer"
-                              title="Pay fee at counter"
-                            >
-                              Pay
-                            </button>
-                          )}
-
-                          {/* If Paid or Partial, Show Receipt view and PDF download */}
-                          {(isPaid || paidAmount > 0) && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (onViewReceipt) onViewReceipt(fee)
-                                  else if (onViewInvoice) onViewInvoice(fee.bill_id)
-                                }}
-                                className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition cursor-pointer"
-                                title="View Receipt"
-                              >
-                                <span className="material-symbols-outlined text-[18px]">
-                                  visibility
-                                </span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDownloadInvoiceDirect(fee.bill_id)}
-                                disabled={downloadingInvoiceId === fee.bill_id}
-                                className="p-1 text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg transition cursor-pointer disabled:opacity-50"
-                                title="Download PDF Receipt"
-                              >
-                                <span
-                                  className={`material-symbols-outlined text-[18px] ${
-                                    downloadingInvoiceId === fee.bill_id ? 'animate-spin' : ''
-                                  }`}
-                                >
-                                  {downloadingInvoiceId === fee.bill_id ? 'sync' : 'download'}
-                                </span>
-                              </button>
-                            </>
-                          )}
-                        </div>
+                                }),
+                            },
+                            {
+                              key: 'view',
+                              label: 'View Receipt',
+                              icon: 'visibility',
+                              tone: 'sky',
+                              hidden: !(isPaid || paidAmount > 0),
+                              onClick: () => {
+                                if (onViewReceipt) onViewReceipt(fee)
+                                else if (onViewInvoice) onViewInvoice(fee.bill_id)
+                              },
+                            },
+                            {
+                              key: 'download',
+                              label: downloadingInvoiceId === fee.bill_id ? 'Downloading...' : 'Download PDF Receipt',
+                              icon: downloadingInvoiceId === fee.bill_id ? 'sync' : 'download',
+                              spinning: downloadingInvoiceId === fee.bill_id,
+                              tone: 'blue',
+                              disabled: downloadingInvoiceId === fee.bill_id,
+                              hidden: !(isPaid || paidAmount > 0),
+                              onClick: () => handleDownloadInvoiceDirect(fee.bill_id),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   )

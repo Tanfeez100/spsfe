@@ -3,6 +3,8 @@ import { recordFeePayment, getStudentFeeDetails } from '../../Api/fees'
 import { emitToast } from '../../Api/auth'
 import { CLASS_OPTIONS, SECTION_OPTIONS, normalizeSchoolClass, normalizeSchoolSection } from '../../constants/schoolOptions'
 import { downloadInvoiceSlipPDF } from '../../utils/pdf/invoiceSlipPdf'
+import ThemedDatePicker from '../../Components/ThemedDatePicker'
+import ThemedSelect from '../../Components/ThemedSelect'
 
 const normalizeRollInput = (value) => (value ?? '').toString().trim()
 
@@ -144,6 +146,13 @@ function PayFees({ initialData, onPaymentComplete }) {
     setSuccess('')
     setPaymentResponse(null)
     setShowPaymentModal(false)
+
+    if (!formData.class) {
+      setError('Please select a class before recording payment.')
+      emitToast('warning', 'Please select a class', 'Validation')
+      return
+    }
+
     setLoading(true)
 
     try {
@@ -275,24 +284,21 @@ function PayFees({ initialData, onPaymentComplete }) {
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Class *
                 </label>
-                <select
-                  required
+                <ThemedSelect
                   value={formData.class}
-                  onChange={(e) =>
+                  onChange={(val) =>
                     setFormData({
                       ...formData,
-                      class: normalizeSchoolClass(e.target.value),
+                      class: normalizeSchoolClass(val),
                     })
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition cursor-pointer"
-                >
-                  <option value="" disabled>Select class</option>
-                  {CLASS_OPTIONS.map((className) => (
-                    <option key={className} value={className}>
-                      {className.startsWith('Class') ? className : `Class ${className}`}
-                    </option>
-                  ))}
-                </select>
+                  placeholder="Select class"
+                  options={CLASS_OPTIONS.map((className) => ({
+                    value: className,
+                    label: className.startsWith('Class') ? className : `Class ${className}`,
+                  }))}
+                  className="w-full h-[38px] rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 hover:border-slate-300 transition"
+                />
               </div>
 
               <div>
@@ -321,23 +327,20 @@ function PayFees({ initialData, onPaymentComplete }) {
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Section *
                 </label>
-                <select
-                  required
+                <ThemedSelect
                   value={formData.section}
-                  onChange={(e) =>
+                  onChange={(val) =>
                     setFormData({
                       ...formData,
-                      section: normalizeSchoolSection(e.target.value),
+                      section: normalizeSchoolSection(val),
                     })
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition cursor-pointer"
-                >
-                  {SECTION_OPTIONS.map((section) => (
-                    <option key={section} value={section}>
-                      Section {section}
-                    </option>
-                  ))}
-                </select>
+                  options={SECTION_OPTIONS.map((section) => ({
+                    value: section,
+                    label: `Section ${section}`,
+                  }))}
+                  className="w-full h-[38px] rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 hover:border-slate-300 transition"
+                />
               </div>
 
               <div>
@@ -349,12 +352,12 @@ function PayFees({ initialData, onPaymentComplete }) {
                     Format: YYYY-MM
                   </span>
                 </div>
-                <input
-                  type="month"
+                <ThemedDatePicker
+                  mode="month"
                   required
                   value={formData.month}
                   onChange={(e) => setFormData({ ...formData, month: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition cursor-pointer"
+                  className="w-full h-[38px] rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 hover:border-slate-300 transition cursor-pointer"
                 />
               </div>
             </div>
@@ -424,30 +427,23 @@ function PayFees({ initialData, onPaymentComplete }) {
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Payment Mode *
                 </label>
-                <select
-                  required
+                <ThemedSelect
                   value={formData.payment_mode}
-                  onChange={(e) => setFormData({ ...formData, payment_mode: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition cursor-pointer"
-                >
-                  {paymentModes.map((mode) => (
-                    <option key={mode.value} value={mode.value}>
-                      {mode.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setFormData({ ...formData, payment_mode: val })}
+                  options={paymentModes}
+                  className="w-full h-[42px] rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 hover:border-slate-300 transition"
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Payment Date *
                 </label>
-                <input
-                  type="date"
+                <ThemedDatePicker
                   required
                   value={formData.payment_date}
                   onChange={(e) => setFormData({ ...formData, payment_date: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition cursor-pointer"
+                  className="w-full h-[42px] rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 cursor-pointer"
                 />
               </div>
             </div>

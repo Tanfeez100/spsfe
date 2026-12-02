@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { getFeeList } from '../../Api/fees'
 import { CLASS_OPTIONS, SECTION_OPTIONS } from '../../constants/schoolOptions'
 import { downloadInvoiceSlipPDF } from '../../utils/pdf/invoiceSlipPdf'
+import PageLoader from '../../Components/PageLoader'
+import TableActionMenu from '../../Components/TableActionMenu'
+import ThemedSelect from '../../Components/ThemedSelect'
 
 const MONTHS = [
   { key: '01', label: 'Jan' },
@@ -59,7 +62,7 @@ function FeeDashboard({ onPayStudent }) {
   const yearOptions = useMemo(() => [currentYear], [currentYear])
 
   const [records, setRecords] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
@@ -311,42 +314,6 @@ function FeeDashboard({ onPayStudent }) {
 
   return (
     <div className="space-y-6">
-      {/* ========================================================
-          TOP HEADER BAR
-          ======================================================== */}
-      <div className="rounded-2xl bg-gradient-to-r from-[#0f1e36] via-[#132c4e] to-[#1e3a5f] p-6 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-xl bg-white/10 backdrop-blur-xs border border-white/20 flex items-center justify-center font-black text-xl text-amber-300 shadow-inner">
-            SPS
-          </div>
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight">{schoolName}</h2>
-            <p className="text-xs text-slate-300 font-medium tracking-wide">
-              Student Fee Ledger & Year-Round Payment Records
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 bg-white/10 backdrop-blur-xs border border-white/20 rounded-xl px-3.5 py-2 w-full md:w-80">
-          <span className="material-symbols-outlined text-[20px] text-slate-300">search</span>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by student name or roll..."
-            className="bg-transparent border-none outline-none text-white text-xs sm:text-sm w-full placeholder:text-slate-300 font-medium"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              className="text-slate-300 hover:text-white text-xs font-bold"
-            >
-              ✕
-            </button>
-          )}
-        </div>
-      </div>
-
       {error ? (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs font-bold text-rose-700">
           {error}
@@ -593,43 +560,15 @@ function FeeDashboard({ onPayStudent }) {
             </div>
           </div>
         </div>
+      ) : loading && records.length === 0 ? (
+        <div className="flex items-center justify-center min-h-[420px]">
+          <PageLoader message="Loading Fee Records & Analytics..." fullScreen={false} />
+        </div>
       ) : (
         /* ========================================================
             VIEW 2: ALL STUDENTS LEDGER TABLE
             ======================================================== */
         <>
-          {/* 4 Metric KPI Cards */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard
-              icon="groups"
-              label="Total Students"
-              value={students.length}
-              subtext="Enrolled in records"
-              theme="blue"
-            />
-            <StatCard
-              icon="account_balance_wallet"
-              label="Total Collected"
-              value={money(totalCollected)}
-              subtext="Actual fee received"
-              theme="good"
-            />
-            <StatCard
-              icon="pending_actions"
-              label="Total Outstanding Dues"
-              value={money(totalPending)}
-              subtext="Current unpaid dues (last bill)"
-              theme="warn"
-            />
-            <StatCard
-              icon="error_outline"
-              label="Students with Dues"
-              value={dueCount}
-              subtext="Pending payment"
-              theme="amber"
-            />
-          </section>
-
           {/* Filter & Search Bar */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -664,38 +603,59 @@ function FeeDashboard({ onPayStudent }) {
               </div>
             </div>
 
-            {/* Class and Section Dropdowns */}
+            {/* Search, Class and Section Filters */}
             <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100">
+              <div className="relative flex-1 min-w-[220px] max-w-sm">
+                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-slate-400 pointer-events-none">
+                  search
+                </span>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search by student name or roll..."
+                  className="w-full h-9 rounded-xl border border-slate-200 bg-slate-50/50 pl-9 pr-8 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-hidden transition"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
+                    aria-label="Clear search"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-slate-500">Class:</span>
-                <select
-                  value={classFilter}
-                  onChange={(e) => setClassFilter(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-xs font-semibold text-slate-800 outline-none focus:border-slate-400"
-                >
-                  <option value="">All Classes</option>
-                  {CLASS_OPTIONS.map((c) => (
-                    <option key={c} value={c}>
-                      Class {c}
-                    </option>
-                  ))}
-                </select>
+                <div className="w-36">
+                  <ThemedSelect
+                    value={classFilter}
+                    onChange={(val) => setClassFilter(val)}
+                    options={[
+                      { value: '', label: 'All Classes' },
+                      ...CLASS_OPTIONS.map((c) => ({ value: c, label: `Class ${c}` })),
+                    ]}
+                    className="h-9 rounded-xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-semibold text-slate-800 hover:border-slate-300 transition"
+                  />
+                </div>
               </div>
 
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-slate-500">Section:</span>
-                <select
-                  value={sectionFilter}
-                  onChange={(e) => setSectionFilter(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-xs font-semibold text-slate-800 outline-none focus:border-slate-400"
-                >
-                  <option value="">All Sections</option>
-                  {SECTION_OPTIONS.map((s) => (
-                    <option key={s} value={s}>
-                      Section {s}
-                    </option>
-                  ))}
-                </select>
+                <div className="w-36">
+                  <ThemedSelect
+                    value={sectionFilter}
+                    onChange={(val) => setSectionFilter(val)}
+                    options={[
+                      { value: '', label: 'All Sections' },
+                      ...SECTION_OPTIONS.map((s) => ({ value: s, label: `Section ${s}` })),
+                    ]}
+                    className="h-9 rounded-xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-semibold text-slate-800 hover:border-slate-300 transition"
+                  />
+                </div>
               </div>
 
               {(classFilter || sectionFilter || filter !== 'all' || search) && (
@@ -790,17 +750,17 @@ function FeeDashboard({ onPayStudent }) {
                           <td className="py-3.5 px-4">{renderStatus(student.status)}</td>
 
                           <td className="py-3.5 px-4 text-right">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                selectStudent(student.id)
-                              }}
-                              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#132c4e] hover:bg-[#132c4e] hover:text-white transition shadow-2xs cursor-pointer"
-                            >
-                              Ledger
-                              <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-                            </button>
+                            <TableActionMenu
+                              items={[
+                                {
+                                  key: 'ledger',
+                                  label: 'View Ledger',
+                                  icon: 'menu_book',
+                                  tone: 'sky',
+                                  onClick: () => selectStudent(student.id),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       )
@@ -825,17 +785,17 @@ function StatCard({ icon, label, value, subtext, theme = '' }) {
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-500">{label}</span>
+        <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">{label}</span>
         <div className={`h-9 w-9 rounded-xl flex items-center justify-center ${iconColors[theme] || iconColors.blue}`}>
-          <span className="material-symbols-outlined text-[20px]">{icon}</span>
+          <span className="material-symbols-outlined text-[19px]">{icon}</span>
         </div>
       </div>
-      <div className="mt-3 text-2xl sm:text-3xl font-black text-[#0f1e36] tracking-tight">
+      <div className="mt-2 text-lg sm:text-xl font-bold text-[#0f1e36] tracking-tight">
         {value}
       </div>
-      <div className="mt-1 text-xs text-slate-400 font-medium">{subtext}</div>
+      <div className="mt-1 text-[11px] text-slate-500 font-medium">{subtext}</div>
     </div>
   )
 }

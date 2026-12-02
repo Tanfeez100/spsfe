@@ -8,6 +8,7 @@ import {
   checkOutTeacher,
 } from '../../Api/teacherAttendance'
 import { getUser } from '../../Api/auth'
+import PageLoader from '../../Components/PageLoader'
 
 export default function TeacherDashboardView({
   user: propUser,
@@ -293,6 +294,40 @@ export default function TeacherDashboardView({
   const currentHour = new Date().getHours()
   const timeGreeting = currentHour < 12 ? 'Good morning' : currentHour < 17 ? 'Good afternoon' : 'Good evening'
 
+  if (loadingStudents) {
+    return (
+      <div className="mx-auto max-w-[1600px] space-y-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 border border-emerald-200/60">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Faculty Portal Active
+              </span>
+              <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 border border-blue-200/60">
+                Class {teacherClass}-{teacherSection}
+              </span>
+              <span className="text-xs font-medium text-gray-500">
+                Session {academicYear}
+              </span>
+            </div>
+
+            <h1 className="mt-2 text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+              {timeGreeting}, {teacherName}
+            </h1>
+            <p className="mt-0.5 text-xs sm:text-sm text-gray-500 font-normal">
+              Your assigned classroom workspace. Take student attendance, punch daily GPS attendance, and manage marks.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-center min-h-[420px]">
+          <PageLoader message="Loading Teacher Dashboard & Class Roster..." fullScreen={false} />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto max-w-[1600px] space-y-6">
       {/* 1. TOP HEADER & GREETING */}
@@ -311,7 +346,7 @@ export default function TeacherDashboardView({
             </span>
           </div>
 
-          <h1 className="mt-2 text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+          <h1 className="mt-2 text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
             {timeGreeting}, {teacherName}
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-gray-500 font-normal">
@@ -364,66 +399,66 @@ export default function TeacherDashboardView({
       </div>
 
       {/* 2. FOUR REAL METRIC KPI CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Card 1: Primary Class Roster */}
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs transition-shadow hover:shadow-sm flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-gray-500">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-gray-500">
               Assigned Class
             </span>
             <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
               <span className="material-symbols-outlined text-base">school</span>
             </div>
           </div>
-          <div className="mt-3">
-            <p className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+          <div className="mt-2.5">
+            <p className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">
               Class {teacherClass}-{teacherSection}
             </p>
-            <p className="text-xs font-medium text-gray-500 mt-1">
+            <p className="text-[11px] font-medium text-gray-500 mt-1">
               {loadingStudents ? 'Loading roster...' : `${students.length} Enrolled Students`}
             </p>
           </div>
         </div>
 
         {/* Card 2: Today's Classroom Attendance */}
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs transition-shadow hover:shadow-sm flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-gray-500">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-gray-500">
               Class Attendance
             </span>
             <div className="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <span className="material-symbols-outlined text-base">how_to_reg</span>
             </div>
           </div>
-          <div className="mt-3">
-            <p className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+          <div className="mt-2.5">
+            <p className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">
               {classAttendanceStats.present} Present
             </p>
-            <p className="text-xs font-medium text-gray-500 mt-1">
+            <p className="text-[11px] font-medium text-gray-500 mt-1">
               {classAttendanceStats.rate}% Rate · {classAttendanceStats.absent} Absent
             </p>
           </div>
         </div>
 
         {/* Card 3: Teacher GPS Status */}
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs transition-shadow hover:shadow-sm flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-gray-500">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-gray-500">
               Teacher GPS Punch
             </span>
             <div className="h-8 w-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
               <span className="material-symbols-outlined text-base">pin_drop</span>
             </div>
           </div>
-          <div className="mt-3">
-            <p className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+          <div className="mt-2.5">
+            <p className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">
               {gpsData.isCheckedOut
                 ? 'Checked Out'
                 : gpsData.isCheckedIn
                 ? 'Checked In'
                 : 'Punch Pending'}
             </p>
-            <p className="text-xs font-medium text-gray-500 mt-1 truncate">
+            <p className="text-[11px] font-medium text-gray-500 mt-1 truncate">
               {gpsData.checkInTime
                 ? `In at ${gpsData.checkInTime}`
                 : 'Perimeter: Star Public Campus'}
@@ -432,20 +467,20 @@ export default function TeacherDashboardView({
         </div>
 
         {/* Card 4: Upcoming Break or Exam */}
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs transition-shadow hover:shadow-sm flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-gray-500">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-gray-500">
               Upcoming Event
             </span>
             <div className="h-8 w-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
               <span className="material-symbols-outlined text-base">event</span>
             </div>
           </div>
-          <div className="mt-3">
+          <div className="mt-2.5">
             <p className="text-lg font-bold text-gray-900 tracking-tight truncate">
               {nextHoliday.name}
             </p>
-            <p className="text-xs font-medium text-gray-500 mt-1">
+            <p className="text-[11px] font-medium text-gray-500 mt-1">
               {nextHoliday.date}
             </p>
           </div>

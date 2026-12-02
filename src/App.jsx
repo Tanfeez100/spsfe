@@ -121,13 +121,13 @@ function ToastContainer() {
   }
 
   return (
-    <div className="fixed top-4 right-4 z-[200] space-y-2 w-[92vw] max-w-sm">
+    <div className="sps-print-no-show fixed top-4 right-4 z-[1000000] pointer-events-none space-y-2 w-[92vw] max-w-sm">
       {toasts.map((toast) => {
         const style = typeStyles[toast.type] || typeStyles.info
         return (
           <div
             key={toast.id}
-            className={`rounded-xl px-4 py-3 ${style.card}`}
+            className={`pointer-events-auto rounded-xl px-4 py-3 ${style.card}`}
           >
             {toast.title ? (
               <p className={`text-xs font-black uppercase tracking-[0.12em] mb-0.5 ${style.title}`}>
@@ -257,6 +257,7 @@ function App() {
             <Route path="/timetable/:tab" element={<Dashboard initialView="timetable" />} />
             <Route path="/help" element={<Dashboard initialView="helpCenter" />} />
             <Route path="/help-center" element={<Dashboard initialView="helpCenter" />} />
+            <Route path="/my-account" element={<Dashboard initialView="myAccount" />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -7,6 +7,8 @@ import {
   archiveExaminationApi,
 } from '../../../Api/examinations'
 import { emitToast } from '../../../Api/auth'
+import ThemedDatePicker from '../../../Components/ThemedDatePicker'
+import ThemedSelect from '../../../Components/ThemedSelect'
 
 const ALL_SCHOOL_CLASSES = [
   'Nursery',
@@ -241,52 +243,52 @@ export default function ExamSetupTab({ onNavigateTab, onSelectExam }) {
           </div>
 
           {/* Session filter */}
-          <select
-            value={filterSession}
-            onChange={(e) => setFilterSession(e.target.value)}
-            className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
-          >
-            <option value="all">All Sessions</option>
-            <option value="2026-27">2026–27</option>
-            <option value="2025-26">2025–26</option>
-          </select>
+          <div className="w-32">
+            <ThemedSelect
+              portal
+              value={filterSession}
+              onChange={(val) => setFilterSession(val)}
+              options={[
+                { value: 'all', label: 'All Sessions' },
+                { value: '2026-27', label: '2026–27' },
+                { value: '2025-26', label: '2025–26' },
+              ]}
+              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 transition"
+            />
+          </div>
 
           {/* Type filter */}
-          <select
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
-            className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
-          >
-            <option value="all">All Exam Types</option>
-            <optgroup label="🌟 Core 4 Terms">
-              {STANDARD_TERMS.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="📋 Other Assessments">
-              {OTHER_EXAM_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </optgroup>
-          </select>
+          <div className="w-44">
+            <ThemedSelect
+              portal
+              value={filterType}
+              onChange={(val) => setFilterType(val)}
+              options={[
+                { value: 'all', label: 'All Exam Types' },
+                ...STANDARD_TERMS.map((t) => ({ value: t.value, label: t.label })),
+                ...OTHER_EXAM_TYPES.map((t) => ({ value: t, label: t })),
+              ]}
+              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 transition"
+            />
+          </div>
 
           {/* Status filter */}
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
-          >
-            <option value="all">All Statuses</option>
-            <option value="draft">Draft</option>
-            <option value="scheduled">Scheduled</option>
-            <option value="ongoing">Ongoing</option>
-            <option value="completed">Completed</option>
-            <option value="archived">Archived</option>
-          </select>
+          <div className="w-36">
+            <ThemedSelect
+              portal
+              value={filterStatus}
+              onChange={(val) => setFilterStatus(val)}
+              options={[
+                { value: 'all', label: 'All Statuses' },
+                { value: 'draft', label: 'Draft' },
+                { value: 'scheduled', label: 'Scheduled' },
+                { value: 'ongoing', label: 'Ongoing' },
+                { value: 'completed', label: 'Completed' },
+                { value: 'archived', label: 'Archived' },
+              ]}
+              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 transition"
+            />
+          </div>
         </div>
 
         {/* Create Examination Button */}
@@ -504,23 +506,25 @@ export default function ExamSetupTab({ onNavigateTab, onSelectExam }) {
                 {/* Academic Session */}
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">Academic Session</label>
-                  <select
+                  <ThemedSelect
+                    portal
                     value={formData.academic_session}
-                    onChange={(e) => setFormData({ ...formData, academic_session: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none"
-                  >
-                    <option value="2026-27">2026–27</option>
-                    <option value="2025-26">2025–26</option>
-                  </select>
+                    onChange={(val) => setFormData({ ...formData, academic_session: val })}
+                    options={[
+                      { value: '2026-27', label: '2026–27' },
+                      { value: '2025-26', label: '2025–26' },
+                    ]}
+                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+                  />
                 </div>
 
                 {/* Exam Type */}
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">Examination Type</label>
-                  <select
+                  <ThemedSelect
+                    portal
                     value={formData.exam_type}
-                    onChange={(e) => {
-                      const val = e.target.value
+                    onChange={(val) => {
                       setFormData((prev) => ({
                         ...prev,
                         exam_type: val,
@@ -531,23 +535,12 @@ export default function ExamSetupTab({ onNavigateTab, onSelectExam }) {
                             : prev.name,
                       }))
                     }}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none"
-                  >
-                    <optgroup label="🌟 Core 4 School Terms">
-                      {STANDARD_TERMS.map((t) => (
-                        <option key={t.value} value={t.value}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label="📋 Other Assessments & Custom">
-                      {OTHER_EXAM_TYPES.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </optgroup>
-                  </select>
+                    options={[
+                      ...STANDARD_TERMS.map((t) => ({ value: t.value, label: t.label })),
+                      ...OTHER_EXAM_TYPES.map((t) => ({ value: t, label: t })),
+                    ]}
+                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+                  />
                 </div>
 
                 {/* Custom Type Free-Text Input if Custom / Other is chosen */}
@@ -575,12 +568,11 @@ export default function ExamSetupTab({ onNavigateTab, onSelectExam }) {
                   <label className="text-xs font-semibold text-slate-700">
                     Start Date <span className="text-rose-500">*</span>
                   </label>
-                  <input
-                    type="date"
+                  <ThemedDatePicker
                     required
                     value={formData.start_date}
                     onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none"
+                    className="w-full h-8 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800"
                   />
                 </div>
 
@@ -589,29 +581,30 @@ export default function ExamSetupTab({ onNavigateTab, onSelectExam }) {
                   <label className="text-xs font-semibold text-slate-700">
                     End Date <span className="text-rose-500">*</span>
                   </label>
-                  <input
-                    type="date"
+                  <ThemedDatePicker
                     required
                     value={formData.end_date}
                     onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none"
+                    className="w-full h-8 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800"
                   />
                 </div>
 
                 {/* Status */}
                 <div className="sm:col-span-2 space-y-1">
                   <label className="text-xs font-semibold text-slate-700">Operating Status</label>
-                  <select
+                  <ThemedSelect
+                    portal
                     value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none"
-                  >
-                    <option value="draft">Draft (Planning)</option>
-                    <option value="scheduled">Scheduled (Date Sheet Announced)</option>
-                    <option value="ongoing">Ongoing (Active Examination)</option>
-                    <option value="completed">Completed (Evaluation Concluded)</option>
-                    <option value="archived">Archived</option>
-                  </select>
+                    onChange={(val) => setFormData({ ...formData, status: val })}
+                    options={[
+                      { value: 'draft', label: 'Draft (Planning)' },
+                      { value: 'scheduled', label: 'Scheduled (Date Sheet Announced)' },
+                      { value: 'ongoing', label: 'Ongoing (Active Examination)' },
+                      { value: 'completed', label: 'Completed (Evaluation Concluded)' },
+                      { value: 'archived', label: 'Archived' },
+                    ]}
+                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+                  />
                 </div>
 
                 {/* Applicable Classes */}
