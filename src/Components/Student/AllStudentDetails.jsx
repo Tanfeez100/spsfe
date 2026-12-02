@@ -1,18 +1,38 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getAllStudents, deleteStudent, leaveStudent, rejoinStudent } from '../../Api/students'
+import {
+  getAllStudents,
+  getCachedAllStudents,
+  deleteStudent,
+  leaveStudent,
+  rejoinStudent,
+} from '../../Api/students'
 import { emitToast, getUser } from '../../Api/auth'
 import { CLASS_OPTIONS, normalizeSchoolClass } from '../../constants/schoolOptions'
 import EditStudent from './EditStudent'
+import PageLoader from '../PageLoader'
+import ThemedSelect from '../ThemedSelect'
+import ThemedDatePicker from '../ThemedDatePicker'
+
+const extractStudentsArray = (response) => {
+  if (!response || response.success === false) return []
+  if (Array.isArray(response.students)) return response.students
+  if (Array.isArray(response)) return response
+  return []
+}
 
 function AllStudentDetails() {
   const navigate = useNavigate()
   const currentUser = getUser()
   const isTeacher = currentUser?.role === 'teacher'
-  const [students, setStudents] = useState([])
-  const [loading, setLoading] = useState(true)
+  const cachedInitial = useMemo(() => extractStudentsArray(getCachedAllStudents()), [])
+  const [students, setStudents] = useState(() => cachedInitial)
+  const [loading, setLoading] = useState(() => cachedInitial.length === 0)
   const [error, setError] = useState('')
-  const [count, setCount] = useState(0)
+  const [count, setCount] = useState(() => {
+    const cached = getCachedAllStudents()
+    return cached?.count || cachedInitial.length
+  })
 
   // Filters
   const [classFilter, setClassFilter] = useState(currentUser?.assignedClass || '')
@@ -46,6 +66,35 @@ function AllStudentDetails() {
   const [statusActionLoading, setStatusActionLoading] = useState(false)
 
   const classOptions = CLASS_OPTIONS
+
+  const classSelectOptions = useMemo(() => [
+    { value: '', label: 'All Classes' },
+    ...classOptions.map((c) => ({ value: c, label: `Class ${c}` })),
+  ], [classOptions])
+
+  const sectionSelectOptions = useMemo(() => [
+    { value: '', label: 'All Sections' },
+    { value: 'A', label: 'Section A' },
+    { value: 'B', label: 'Section B' },
+    { value: 'C', label: 'Section C' },
+    { value: 'D', label: 'Section D' },
+  ], [])
+
+  const statusSelectOptions = useMemo(() => [
+    { value: 'all', label: 'All Status' },
+    { value: 'cleared', label: 'Fee Cleared' },
+    { value: 'due', label: 'Fee Due' },
+    { value: 'partial', label: 'Partial Clearance' },
+    { value: 'active', label: 'Active Only' },
+    { value: 'left', label: 'Left / TC Issued' },
+  ], [])
+
+  const rowsPerPageOptions = useMemo(() => [
+    { value: 10, label: '10' },
+    { value: 25, label: '25' },
+    { value: 50, label: '50' },
+    { value: 100, label: '100' },
+  ], [])
 
   const getStudentId = (student) => {
     return student?.ID || student?._id || student?.id || student?.Id || student?.student_id || student?.StudentId || null
@@ -142,33 +191,33 @@ function AllStudentDetails() {
 
   const normalizeField = (value) => (value ?? '').toString().trim().toLowerCase()
 
-  const fetchStudents = async () => {
-    setLoading(true)
+  const fetchStudents = async ({ silent = false, force = false } = {}) => {
+    if (!silent) {
+      setLoading(true)
+    }
     setError('')
     try {
-      const response = await getAllStudents()
+      const response = await getAllStudents({}, { force })
       if (response && response.success !== false) {
-        const studentsList = Array.isArray(response.students)
-          ? response.students
-          : Array.isArray(response)
-            ? response
-            : []
+        const studentsList = extractStudentsArray(response)
         setStudents(studentsList)
         setCount(response.count || studentsList.length)
-      } else {
+      } else if (!silent) {
         setStudents([])
         setCount(0)
       }
     } catch {
-      setStudents([])
-      setCount(0)
+      if (!silent) {
+        setStudents([])
+        setCount(0)
+      }
     } finally {
       setLoading(false)
     }
   }
 
   useEffect(() => {
-    fetchStudents()
+    fetchStudents({ silent: cachedInitial.length > 0 })
   }, [])
 
   // Close dropdown on outside click
@@ -182,72 +231,113 @@ function AllStudentDetails() {
     return () => window.removeEventListener('click', handleOutsideClick)
   }, [])
 
-  // Dynamic KPI Stats
-  const stats = useMemo(() => {
-    const total = count || students.length || 0
-    let boys = 0
-    let girls = 0
-    students.forEach((s) => {
-      const g = (s.Gender || s.gender || '').toLowerCase()
-      if (g.startsWith('f')) girls += 1
-      else boys += 1
-    })
-    const boysRatio = total > 0 ? ((boys / total) * 100).toFixed(1) + '%' : '55.0%'
-    const girlsRatio = total > 0 ? ((girls / total) * 100).toFixed(1) + '%' : '45.0%'
-    return {
-      total: total ? total.toLocaleString() : '1,482',
-      newAdmissions: total ? Math.round(total * 0.1) : '148',
-      boys: boys || 815,
-      boysRatio,
-      girls: girls || 667,
-      girlsRatio,
-    }
-  }, [students, count])
-
-  // Filter students
-  const filteredStudents = useMemo(() => {
-    return students.filter((student) => {
+  // Single-pass pre-normalized student index so search & filter keystrokes run without repeated regex work
+  const indexedStudents = useMemo(() => {
+    return students.map((student) => {
       const resolvedClass = getStudentClass(student)
       const resolvedSection = getStudentSection(student)
       const admNo = getStudentAdmissionNo(student)
       const feeStatus = getStudentFeeStatus(student)
+      const studentLeft = isStudentLeft(student)
+      const searchBlob = [
+        student.Name || '',
+        student.Father || '',
+        String(student.Roll || ''),
+        admNo,
+        student.Mobile || '',
+        resolvedClass,
+      ]
+        .join(' ')
+        .toLowerCase()
 
-      // Search term
-      if (searchTerm) {
-        const search = searchTerm.toLowerCase()
-        const matches =
-          (student.Name || '').toLowerCase().includes(search) ||
-          (student.Father || '').toLowerCase().includes(search) ||
-          String(student.Roll || '').includes(search) ||
-          admNo.toLowerCase().includes(search) ||
-          (student.Mobile || '').includes(search) ||
-          resolvedClass.toLowerCase().includes(search)
-        if (!matches) return false
+      return {
+        student,
+        resolvedClass,
+        normalizedClassKey: normalizeField(resolvedClass),
+        resolvedSection,
+        feeStatusLower: feeStatus.toLowerCase(),
+        studentLeft,
+        searchBlob,
       }
-
-      // Class
-      if (classFilter && normalizeField(resolvedClass) !== normalizeField(classFilter)) {
-        return false
-      }
-
-      // Section
-      if (sectionFilter && resolvedSection !== sectionFilter.toUpperCase()) {
-        return false
-      }
-
-      // Status
-      if (statusFilter !== 'all') {
-        const studentLeft = isStudentLeft(student)
-        if (statusFilter === 'active' && studentLeft) return false
-        if (statusFilter === 'left' && !studentLeft) return false
-        if (statusFilter === 'cleared' && !feeStatus.toLowerCase().includes('clear')) return false
-        if (statusFilter === 'due' && !feeStatus.toLowerCase().includes('due')) return false
-        if (statusFilter === 'partial' && !feeStatus.toLowerCase().includes('partial')) return false
-      }
-
-      return true
     })
-  }, [students, searchTerm, classFilter, sectionFilter, statusFilter])
+  }, [students])
+
+  // Dynamic KPI Stats & Filtered list computed efficiently
+  const stats = useMemo(() => {
+    const total = students.length || count || 0
+    let boys = 0
+    let girls = 0
+    let newAdmissionsCount = 0
+    const classesSet = new Set()
+    const sectionsSet = new Set()
+
+    for (let i = 0; i < indexedStudents.length; i += 1) {
+      const { student: s, resolvedClass, resolvedSection } = indexedStudents[i]
+      const g = (s.Gender || s.gender || '').toString().trim().toLowerCase()
+      if (g.startsWith('f') || g === 'female' || g === 'girl') {
+        girls += 1
+      } else {
+        boys += 1
+      }
+
+      if (resolvedClass) classesSet.add(resolvedClass)
+      if (resolvedSection) sectionsSet.add(resolvedSection)
+
+      const sYear = String(s.academic_year || s.session || s.AcademicYear || s.Session || '')
+      const isNew = Boolean(
+        s.is_new ||
+        s.is_new_admission ||
+        s.isNewAdmission ||
+        s.IsNew ||
+        sYear.includes('2026-27') ||
+        sYear.includes('2026')
+      )
+      if (isNew) newAdmissionsCount += 1
+    }
+
+    const boysRatio = total > 0 ? ((boys / total) * 100).toFixed(1) + '%' : '0.0%'
+    const girlsRatio = total > 0 ? ((girls / total) * 100).toFixed(1) + '%' : '0.0%'
+    const uniqueClasses = classesSet.size
+    const uniqueSections = sectionsSet.size
+
+    return {
+      total: total.toLocaleString(),
+      newAdmissions: newAdmissionsCount.toLocaleString(),
+      boys: boys.toLocaleString(),
+      boysRatio,
+      girls: girls.toLocaleString(),
+      girlsRatio,
+      classesBreakdown: uniqueClasses > 0
+        ? `Across ${uniqueClasses} class${uniqueClasses > 1 ? 'es' : ''} • ${uniqueSections} section${uniqueSections > 1 ? 's' : ''}`
+        : 'Across enrolled classes',
+    }
+  }, [indexedStudents, students.length, count])
+
+  // Filter students using pre-indexed O(N) lookup
+  const filteredStudents = useMemo(() => {
+    const search = searchTerm.trim().toLowerCase()
+    const classKey = classFilter ? normalizeField(classFilter) : ''
+    const sectionKey = sectionFilter ? sectionFilter.toUpperCase() : ''
+
+    const matched = []
+    for (let i = 0; i < indexedStudents.length; i += 1) {
+      const entry = indexedStudents[i]
+      if (search && !entry.searchBlob.includes(search)) continue
+      if (classKey && entry.normalizedClassKey !== classKey) continue
+      if (sectionKey && entry.resolvedSection !== sectionKey) continue
+
+      if (statusFilter !== 'all') {
+        if (statusFilter === 'active' && entry.studentLeft) continue
+        if (statusFilter === 'left' && !entry.studentLeft) continue
+        if (statusFilter === 'cleared' && !entry.feeStatusLower.includes('clear')) continue
+        if (statusFilter === 'due' && !entry.feeStatusLower.includes('due')) continue
+        if (statusFilter === 'partial' && !entry.feeStatusLower.includes('partial')) continue
+      }
+
+      matched.push(entry.student)
+    }
+    return matched
+  }, [indexedStudents, searchTerm, classFilter, sectionFilter, statusFilter])
 
   // Pagination
   const totalPages = Math.ceil(filteredStudents.length / itemsPerPage) || 1
@@ -263,31 +353,62 @@ function AllStudentDetails() {
   }
 
   // Export to Excel / CSV
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     const headers = ['Roll No', 'Admission No', 'Name', 'Gender', 'Class', 'Section', 'Father / Guardian', 'Mobile', 'Fee Status', 'Attendance', 'Address']
+    const escapeCsv = (val) => `"${String(val ?? '-').replace(/"/g, '""')}"`
     const rows = filteredStudents.map((s) => [
       s.Roll || '-',
       getStudentAdmissionNo(s),
-      `"${s.Name || '-'}"`,
+      escapeCsv(s.Name || '-'),
       getStudentGender(s),
       getStudentClass(s),
       getStudentSection(s),
-      `"${s.Father || s.father_name || '-'}"`,
+      escapeCsv(s.Father || s.father_name || '-'),
       s.Mobile || s.mobile || '-',
       getStudentFeeStatus(s),
       `${getStudentAttendance(s)}%`,
-      `"${s.Address || s.address || '-'}"`,
+      escapeCsv(s.Address || s.address || '-'),
     ])
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n')
-    const encodedUri = encodeURI(csvContent)
+    const csvText = '\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n')
+    const csvBlob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' })
+    const fileName = `Star_Public_School_Students_${new Date().toISOString().slice(0, 10)}.csv`
+
+    // Prefer File System Access API so success toast only fires after actual file save completes
+    if (typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function') {
+      try {
+        const fileHandle = await window.showSaveFilePicker({
+          suggestedName: fileName,
+          types: [
+            {
+              description: 'Excel CSV File',
+              accept: { 'text/csv': ['.csv'] },
+            },
+          ],
+        })
+        const writable = await fileHandle.createWritable()
+        await writable.write(csvBlob)
+        await writable.close()
+        emitToast('success', 'Student roster exported to Excel CSV successfully', 'Export')
+        return
+      } catch (err) {
+        // User cancelled the save dialog — do not export or show success popup
+        if (err?.name === 'AbortError') return
+        // Fall through to standard download if picker failed for security/browser reasons
+      }
+    }
+
+    const blobUrl = URL.createObjectURL(csvBlob)
     const link = document.createElement('a')
-    link.setAttribute('href', encodedUri)
-    link.setAttribute('download', `Star_Public_School_Students_${new Date().toISOString().slice(0, 10)}.csv`)
+    link.setAttribute('href', blobUrl)
+    link.setAttribute('download', fileName)
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
-    emitToast('success', 'Student roster exported to Excel CSV successfully', 'Export')
+    setTimeout(() => {
+      URL.revokeObjectURL(blobUrl)
+      emitToast('success', 'Student roster exported to Excel CSV successfully', 'Export')
+    }, 600)
   }
 
   // Delete student
@@ -307,7 +428,7 @@ function AllStudentDetails() {
       const response = await deleteStudent(studentId)
       if (response && response.success !== false) {
         emitToast('success', `${name} deleted successfully`, 'Student')
-        fetchStudents()
+        fetchStudents({ silent: true, force: true })
       }
     } catch (err) {
       emitToast('error', err?.message || 'Failed to delete student', 'Error')
@@ -328,7 +449,7 @@ function AllStudentDetails() {
       emitToast('success', 'Student marked as left/TC issued', 'Status Updated')
       setIsLeaveModalOpen(false)
       setStudentForStatusUpdate(null)
-      fetchStudents()
+      fetchStudents({ silent: true, force: true })
     } catch (err) {
       emitToast('error', err?.message || 'Failed to update status', 'Error')
     } finally {
@@ -347,7 +468,7 @@ function AllStudentDetails() {
       emitToast('success', 'Student rejoined successfully', 'Rejoined')
       setIsRejoinModalOpen(false)
       setStudentForStatusUpdate(null)
-      fetchStudents()
+      fetchStudents({ silent: true, force: true })
     } catch (err) {
       emitToast('error', err?.message || 'Failed to rejoin student', 'Error')
     } finally {
@@ -355,25 +476,22 @@ function AllStudentDetails() {
     }
   }
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[420px]">
+        <PageLoader message="Loading Student Directory & Records..." fullScreen={false} />
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
-      {/* 1. TOP HEADER BREADCRUMB & PRIMARY PAGE ACTIONS */}
+      {/* 1. TOP HEADER & PRIMARY PAGE ACTIONS */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          {/* Breadcrumbs */}
-          <nav className="flex items-center space-x-2 text-xs font-semibold text-sky-700 tracking-wide uppercase mb-1">
-            <span>SPS</span>
-            <span className="text-slate-300">/</span>
-            <span>SCHOOL OPERATIONS</span>
-            <span className="text-slate-300">/</span>
-            <span className="text-slate-500 font-bold">STUDENTS DIRECTORY</span>
-          </nav>
-          <h1 className="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
             Student Directory
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Manage student enrollments, profiles, attendance records, and fee clearance status.
-          </p>
         </div>
 
         {/* Primary Page Actions */}
@@ -415,102 +533,98 @@ function AllStudentDetails() {
         </div>
       </div>
 
-      {/* 2. METRIC KPI SUMMARY CARDS (4 Soft Lite Gradient Cards matching Canva Reference) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-purpose="metric-cards">
+      {/* 2. METRIC KPI SUMMARY CARDS (4 Soft Lite Gradient Cards purely from API data) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5" data-purpose="metric-cards">
         {/* Card 1: Total Enrolled */}
         <div
-          className="rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5 duration-200"
+          className="rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between"
           style={{
-            background: 'linear-gradient(135deg, rgb(255, 255, 255) 60%, rgba(2, 132, 199, 0.06) 100%)',
-            boxShadow: 'rgba(37, 99, 235, 0.1) 0px 10px 25px -5px, rgba(37, 99, 235, 0.08) 0px 8px 10px -6px',
+            background: 'linear-gradient(135deg, #ffffff 55%, rgba(239, 246, 255, 0.9) 100%)',
           }}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">TOTAL ENROLLED</span>
-            <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">TOTAL ENROLLED</span>
+            <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center shrink-0">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
               </svg>
             </div>
           </div>
-          <div className="mt-3">
-            <div className="text-3xl font-extrabold text-slate-900 tracking-tight">{stats.total}</div>
-            <p className="text-xs font-medium text-slate-500 mt-1">Across 12 classes • 36 sections</p>
+          <div className="mt-1.5">
+            <div className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">{stats.total}</div>
+            <p className="text-[11px] font-medium text-slate-500 mt-1">{stats.classesBreakdown}</p>
           </div>
         </div>
 
         {/* Card 2: New Admissions */}
         <div
-          className="rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5 duration-200"
+          className="rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between"
           style={{
-            background: 'linear-gradient(135deg, rgb(255, 255, 255) 60%, rgba(16, 185, 129, 0.07) 100%)',
-            boxShadow: 'rgba(16, 185, 129, 0.14) 0px 10px 25px -5px, rgba(16, 185, 129, 0.08) 0px 8px 10px -6px',
+            background: 'linear-gradient(135deg, #ffffff 55%, rgba(236, 253, 245, 0.9) 100%)',
           }}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">New Admissions</span>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">New Admissions</span>
+            <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
               </svg>
             </div>
           </div>
-          <div className="mt-3">
+          <div className="mt-1.5">
             <div className="flex items-baseline space-x-2">
-              <div className="text-3xl font-extrabold text-slate-900 tracking-tight">{stats.newAdmissions}</div>
-              <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md">+18.4%</span>
+              <div className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">{stats.newAdmissions}</div>
+              <span className="text-[10.5px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded-md">Session 2026–27</span>
             </div>
-            <p className="text-xs font-medium text-slate-500 mt-1">Session 2026–27 (Current)</p>
+            <p className="text-[11px] font-medium text-slate-500 mt-1">Current Academic Session</p>
           </div>
         </div>
 
         {/* Card 3: Boys Count */}
         <div
-          className="rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5 duration-200"
+          className="rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between"
           style={{
-            background: 'linear-gradient(135deg, rgb(255, 255, 255) 60%, rgba(59, 130, 246, 0.07) 100%)',
-            boxShadow: 'rgba(37, 99, 235, 0.12) 0px 10px 25px -5px, rgba(37, 99, 235, 0.08) 0px 8px 10px -6px',
+            background: 'linear-gradient(135deg, #ffffff 55%, rgba(239, 246, 255, 0.9) 100%)',
           }}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Boys Count</span>
-            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Boys Count</span>
+            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
               </svg>
             </div>
           </div>
-          <div className="mt-3">
-            <div className="text-3xl font-extrabold text-slate-900 tracking-tight">{stats.boys}</div>
-            <p className="text-xs font-medium text-slate-500 mt-1">{stats.boysRatio} enrollment ratio</p>
+          <div className="mt-1.5">
+            <div className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">{stats.boys}</div>
+            <p className="text-[11px] font-medium text-slate-500 mt-1">{stats.boysRatio} enrollment ratio</p>
           </div>
         </div>
 
         {/* Card 4: Girls Count */}
         <div
-          className="rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5 duration-200"
+          className="rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between"
           style={{
-            background: 'linear-gradient(135deg, rgb(255, 255, 255) 60%, rgba(20, 184, 166, 0.07) 100%)',
-            boxShadow: 'rgba(20, 184, 166, 0.13) 0px 10px 25px -5px, rgba(20, 184, 166, 0.08) 0px 8px 10px -6px',
+            background: 'linear-gradient(135deg, #ffffff 55%, rgba(243, 232, 255, 0.75) 100%)',
           }}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Girls Count</span>
-            <div className="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Girls Count</span>
+            <div className="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 border border-violet-100 flex items-center justify-center shrink-0">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
               </svg>
             </div>
           </div>
-          <div className="mt-3">
-            <div className="text-3xl font-extrabold text-slate-900 tracking-tight">{stats.girls}</div>
-            <p className="text-xs font-medium text-slate-500 mt-1">{stats.girlsRatio} enrollment ratio</p>
+          <div className="mt-1.5">
+            <div className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">{stats.girls}</div>
+            <p className="text-[11px] font-medium text-slate-500 mt-1">{stats.girlsRatio} enrollment ratio</p>
           </div>
         </div>
       </div>
 
       {/* 3. FILTER & SEARCH TOOLBAR CARD */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs space-y-3" data-purpose="table-filter-bar">
+      <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs space-y-3 relative z-20" data-purpose="table-filter-bar">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
           {/* Quick Search Input */}
           <div className="md:col-span-5 relative">
@@ -527,64 +641,47 @@ function AllStudentDetails() {
                 setCurrentPage(1)
               }}
               placeholder="Search by student name, roll number, or admission ID..."
-              className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-sky-500 focus:border-sky-500 text-slate-800 placeholder-slate-400 transition"
+              className="w-full pl-10 pr-4 h-9 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-sky-500 focus:border-sky-500 text-slate-800 placeholder-slate-400 transition"
             />
           </div>
 
           {/* Class Filter Dropdown */}
           <div className="md:col-span-2">
-            <select
+            <ThemedSelect
               value={classFilter}
-              onChange={(e) => {
-                setClassFilter(e.target.value)
+              onChange={(val) => {
+                setClassFilter(val)
                 setCurrentPage(1)
               }}
-              className="w-full py-2 pl-3 pr-8 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-sky-500 text-slate-700 font-medium cursor-pointer"
-            >
-              <option value="">All Classes</option>
-              {classOptions.map((c) => (
-                <option key={c} value={c}>
-                  Class {c}
-                </option>
-              ))}
-            </select>
+              options={classSelectOptions}
+              placeholder="All Classes"
+            />
           </div>
 
           {/* Section Filter Dropdown */}
           <div className="md:col-span-2">
-            <select
+            <ThemedSelect
               value={sectionFilter}
-              onChange={(e) => {
-                setSectionFilter(e.target.value)
+              onChange={(val) => {
+                setSectionFilter(val)
                 setCurrentPage(1)
               }}
-              className="w-full py-2 pl-3 pr-8 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-sky-500 text-slate-700 font-medium cursor-pointer"
-            >
-              <option value="">All Sections</option>
-              <option value="A">Section A</option>
-              <option value="B">Section B</option>
-              <option value="C">Section C</option>
-              <option value="D">Section D</option>
-            </select>
+              options={sectionSelectOptions}
+              placeholder="All Sections"
+            />
           </div>
 
           {/* Status Filter Dropdown */}
           <div className="md:col-span-2">
-            <select
+            <ThemedSelect
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value)
+              onChange={(val) => {
+                setStatusFilter(val)
                 setCurrentPage(1)
               }}
-              className="w-full py-2 pl-3 pr-8 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-sky-500 text-slate-700 font-medium cursor-pointer"
-            >
-              <option value="all">All Status</option>
-              <option value="cleared">Fee Cleared</option>
-              <option value="due">Fee Due</option>
-              <option value="partial">Partial Clearance</option>
-              <option value="active">Active Only</option>
-              <option value="left">Left / TC Issued</option>
-            </select>
+              options={statusSelectOptions}
+              placeholder="All Status"
+            />
           </div>
 
           {/* Reset / Export Action */}
@@ -771,118 +868,137 @@ function AllStudentDetails() {
                         </div>
                       </td>
 
-                      {/* Actions matching Canva: View, Edit, Fee + Preserved Admin Dropdown */}
+                      {/* Actions: Clean Three-Dot Menu containing View, Edit, Fee, TC, Delete */}
                       <td className="py-4 pr-6 pl-3 whitespace-nowrap text-right">
-                        <div className="flex items-center justify-end space-x-2">
-                          <button
-                            onClick={() => setViewingStudent(student)}
-                            className="inline-flex items-center px-2 py-1 rounded-lg text-slate-600 hover:text-sky-700 hover:bg-sky-50 font-semibold transition"
-                            title="View Student Profile"
-                            type="button"
-                          >
-                            <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-                              <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-                            </svg>
-                            <span>View</span>
-                          </button>
-
-                          {!isTeacher && (
+                        <div className="flex items-center justify-end">
+                          <div className="relative inline-block text-left" data-dropdown-container>
                             <button
-                              onClick={() => {
-                                setSelectedStudent(student)
-                                setIsEditModalOpen(true)
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setActiveActionMenuId(activeActionMenuId === studentId ? null : studentId)
                               }}
-                              className="inline-flex items-center px-2 py-1 rounded-lg text-slate-600 hover:text-amber-700 hover:bg-amber-50 font-semibold transition"
-                              title="Edit Record"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                              title="Actions"
                               type="button"
+                              aria-label="Actions"
                             >
-                              <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
                               </svg>
-                              <span>Edit</span>
                             </button>
-                          )}
 
-                          {!isTeacher && (
-                            <button
-                              onClick={() => navigate('/fees')}
-                              className="inline-flex items-center px-2 py-1 rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 font-semibold transition"
-                              title="Fee Counter / Receipt"
-                              type="button"
-                            >
-                              <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-                              </svg>
-                              <span>Fee</span>
-                            </button>
-                          )}
+                            {activeActionMenuId === studentId && (
+                              <div className="absolute right-0 mt-1 w-48 rounded-xl bg-white p-1.5 shadow-xl border border-slate-200 z-50 text-left text-xs animate-in fade-in zoom-in-95 duration-150">
+                                {/* 1. View Profile */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setViewingStudent(student)
+                                    setActiveActionMenuId(null)
+                                  }}
+                                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-slate-700 hover:bg-sky-50 hover:text-sky-700 transition cursor-pointer"
+                                >
+                                  <svg className="w-4 h-4 text-sky-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                                    <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                                  </svg>
+                                  <span className="font-semibold">View Profile</span>
+                                </button>
 
-                          {/* Preserved More Actions Menu (Delete, TC / Leave, Rejoin) */}
-                          {!isTeacher && (
-                            <div className="relative inline-block text-left" data-dropdown-container>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  setActiveActionMenuId(activeActionMenuId === studentId ? null : studentId)
-                                }}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
-                                title="More Actions"
-                                type="button"
-                              >
-                                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                  <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                                </svg>
-                              </button>
-
-                              {activeActionMenuId === studentId && (
-                                <div className="absolute right-0 mt-1 w-44 rounded-xl bg-white p-1.5 shadow-xl border border-slate-200 z-50 text-left text-xs">
-                                  {!isLeft ? (
-                                    <button
-                                      onClick={() => {
-                                        setStudentForStatusUpdate(student)
-                                        setIsLeaveModalOpen(true)
-                                        setActiveActionMenuId(null)
-                                      }}
-                                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-slate-700 hover:bg-amber-50 hover:text-amber-700 transition"
-                                    >
-                                      <svg className="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-                                      </svg>
-                                      <span>Mark as Left / TC</span>
-                                    </button>
-                                  ) : (
-                                    <button
-                                      onClick={() => {
-                                        setStudentForStatusUpdate(student)
-                                        setIsRejoinModalOpen(true)
-                                        setActiveActionMenuId(null)
-                                      }}
-                                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition"
-                                    >
-                                      <svg className="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-                                      </svg>
-                                      <span>Rejoin Student</span>
-                                    </button>
-                                  )}
-
-                                  <div className="my-1 border-t border-slate-100" />
-
+                                {/* 2. Edit Record (Admin only) */}
+                                {!isTeacher && (
                                   <button
-                                    onClick={() => handleDelete(student)}
-                                    disabled={deletingId === studentId}
-                                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-rose-600 hover:bg-rose-50 transition disabled:opacity-50"
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedStudent(student)
+                                      setIsEditModalOpen(true)
+                                      setActiveActionMenuId(null)
+                                    }}
+                                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-slate-700 hover:bg-amber-50 hover:text-amber-700 transition cursor-pointer"
                                   >
-                                    <svg className="w-3.5 h-3.5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg className="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                                    </svg>
+                                    <span className="font-semibold">Edit Student</span>
+                                  </button>
+                                )}
+
+                                {/* 3. Fee Counter / Receipt (Admin only) */}
+                                {!isTeacher && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      navigate('/fees')
+                                      setActiveActionMenuId(null)
+                                    }}
+                                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition cursor-pointer"
+                                  >
+                                    <svg className="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                                    </svg>
+                                    <span className="font-semibold">Fee Management</span>
+                                  </button>
+                                )}
+
+                                {/* Divider before status / delete actions */}
+                                {!isTeacher && <div className="my-1 border-t border-slate-100" />}
+
+                                {/* 4. Mark as Left / TC or Rejoin (Admin only) */}
+                                {!isTeacher && (!isLeft ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setStudentForStatusUpdate(student)
+                                      setIsLeaveModalOpen(true)
+                                      setActiveActionMenuId(null)
+                                    }}
+                                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-slate-700 hover:bg-amber-50 hover:text-amber-700 transition cursor-pointer"
+                                  >
+                                    <svg className="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                                    </svg>
+                                    <span className="font-semibold">Mark as Left / TC</span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setStudentForStatusUpdate(student)
+                                      setIsRejoinModalOpen(true)
+                                      setActiveActionMenuId(null)
+                                    }}
+                                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition cursor-pointer"
+                                  >
+                                    <svg className="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                                    </svg>
+                                    <span className="font-semibold">Rejoin Student</span>
+                                  </button>
+                                ))}
+
+                                {/* Divider before delete */}
+                                {!isTeacher && <div className="my-1 border-t border-slate-100" />}
+
+                                {/* 5. Delete Student (Admin only) */}
+                                {!isTeacher && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveActionMenuId(null)
+                                      handleDelete(student)
+                                    }}
+                                    disabled={deletingId === studentId}
+                                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-rose-600 hover:bg-rose-50 transition cursor-pointer disabled:opacity-50"
+                                  >
+                                    <svg className="w-3.5 h-3.5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                       <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
                                     </svg>
-                                    <span>{deletingId === studentId ? 'Deleting...' : 'Delete Student'}</span>
+                                    <span className="font-semibold">{deletingId === studentId ? 'Deleting...' : 'Delete Student'}</span>
                                   </button>
-                                </div>
-                              )}
-                            </div>
-                          )}
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </td>
                     </tr>
@@ -904,19 +1020,17 @@ function AllStudentDetails() {
               <span className="text-slate-300">|</span>
               <div className="flex items-center space-x-1.5">
                 <span>Rows:</span>
-                <select
+                <ThemedSelect
                   value={itemsPerPage}
-                  onChange={(e) => {
-                    setItemsPerPage(Number(e.target.value))
+                  onChange={(val) => {
+                    setItemsPerPage(Number(val))
                     setCurrentPage(1)
                   }}
-                  className="py-1 pl-2 pr-6 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:ring-1 focus:ring-sky-500 font-medium cursor-pointer"
-                >
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                </select>
+                  options={rowsPerPageOptions}
+                  dropUp
+                  className="!h-7 !py-1 !px-2.5 !rounded-lg bg-white w-20 text-slate-700 font-semibold"
+                  menuClassName="w-24 min-w-[5rem]"
+                />
               </div>
             </div>
 
@@ -1081,7 +1195,7 @@ function AllStudentDetails() {
           setSelectedStudent(null)
         }}
         onSuccess={() => {
-          fetchStudents()
+          fetchStudents({ silent: true, force: true })
         }}
         studentData={selectedStudent}
       />
@@ -1123,12 +1237,11 @@ function AllStudentDetails() {
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
                   Leaving Date
                 </label>
-                <input
-                  type="date"
+                <ThemedDatePicker
                   value={leaveForm.leave_date}
                   onChange={(e) => setLeaveForm({ ...leaveForm, leave_date: e.target.value })}
                   required
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800"
                 />
               </div>
 
@@ -1207,35 +1320,31 @@ function AllStudentDetails() {
                   <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
                     Class
                   </label>
-                  <select
+                  <ThemedSelect
                     value={rejoinForm.class}
-                    onChange={(e) => setRejoinForm({ ...rejoinForm, class: e.target.value })}
-                    required
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                  >
-                    <option value="">Select Class</option>
-                    {classOptions.map((c) => (
-                      <option key={c} value={c}>Class {c}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setRejoinForm({ ...rejoinForm, class: val })}
+                    options={classOptions.map((c) => ({ value: c, label: `Class ${c}` }))}
+                    placeholder="Select Class"
+                    className="!h-9 !text-xs !rounded-xl"
+                  />
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
                     Section
                   </label>
-                  <select
+                  <ThemedSelect
                     value={rejoinForm.section}
-                    onChange={(e) => setRejoinForm({ ...rejoinForm, section: e.target.value })}
-                    required
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                  >
-                    <option value="">Select Section</option>
-                    <option value="A">Section A</option>
-                    <option value="B">Section B</option>
-                    <option value="C">Section C</option>
-                    <option value="D">Section D</option>
-                  </select>
+                    onChange={(val) => setRejoinForm({ ...rejoinForm, section: val })}
+                    options={[
+                      { value: 'A', label: 'Section A' },
+                      { value: 'B', label: 'Section B' },
+                      { value: 'C', label: 'Section C' },
+                      { value: 'D', label: 'Section D' },
+                    ]}
+                    placeholder="Select Section"
+                    className="!h-9 !text-xs !rounded-xl"
+                  />
                 </div>
               </div>
 

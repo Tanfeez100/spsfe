@@ -7,6 +7,8 @@ import {
   replaceFacultyInRoutine,
 } from '../../../Api/timetable';
 import { CLASS_OPTIONS } from '../../../constants/schoolOptions';
+import ThemedDatePicker from '../../../Components/ThemedDatePicker';
+import ThemedSelect from '../../../Components/ThemedSelect';
 
 export default function SubstitutionAndHandoverTab({
   teachers = [],
@@ -349,11 +351,10 @@ export default function SubstitutionAndHandoverTab({
                   <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
                     Date of Absence
                   </label>
-                  <input
-                    type="date"
+                  <ThemedDatePicker
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
-                    className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 focus:border-amber-600 focus:outline-hidden"
+                    className="h-10 min-w-[140px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800"
                   />
                 </div>
 
@@ -363,17 +364,19 @@ export default function SubstitutionAndHandoverTab({
                   <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
                     Select Absent Faculty
                   </label>
-                  <select
-                    value={selectedAbsentTeacherId}
-                    onChange={(e) => setSelectedAbsentTeacherId(e.target.value)}
-                    className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 focus:border-amber-600 focus:outline-hidden min-w-[240px]"
-                  >
-                    {teachers.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.fullName || t.name || t.employeeId} ({t.designation || 'Teacher'})
-                      </option>
-                    ))}
-                  </select>
+                  <div className="min-w-[240px]">
+                    <ThemedSelect
+                      portal
+                      value={selectedAbsentTeacherId}
+                      onChange={(val) => setSelectedAbsentTeacherId(val)}
+                      placeholder="Select Faculty"
+                      options={teachers.map((t) => ({
+                        value: t.id,
+                        label: `${t.fullName || t.name || t.employeeId} (${t.designation || 'Teacher'})`,
+                      }))}
+                      className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-400 transition"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -516,18 +519,19 @@ export default function SubstitutionAndHandoverTab({
                 <label className="block text-xs font-bold text-rose-900 uppercase tracking-wider">
                   1. Outgoing Faculty (Leaving / Relieved)
                 </label>
-                <select
+                <ThemedSelect
+                  portal
                   value={outgoingTeacherId}
-                  onChange={(e) => setOutgoingTeacherId(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-rose-300 bg-white px-3 text-xs font-bold text-slate-800 focus:border-rose-600 focus:outline-hidden"
-                >
-                  <option value="">-- Select Outgoing Teacher --</option>
-                  {teachers.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.fullName || t.name || t.employeeId} ({t.designation || 'Teacher'})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setOutgoingTeacherId(val)}
+                  options={[
+                    { value: '', label: '-- Select Outgoing Teacher --' },
+                    ...teachers.map((t) => ({
+                      value: t.id,
+                      label: `${t.fullName || t.name || t.employeeId} (${t.designation || 'Teacher'})`,
+                    })),
+                  ]}
+                  className="w-full h-10 rounded-xl border border-rose-300 bg-white px-3 text-xs font-bold text-slate-800 hover:border-rose-400 transition"
+                />
                 <p className="text-[11px] text-rose-700">
                   Their existing scheduled periods in master routine will be reassigned.
                 </p>
@@ -538,20 +542,21 @@ export default function SubstitutionAndHandoverTab({
                 <label className="block text-xs font-bold text-emerald-900 uppercase tracking-wider">
                   2. Incoming Faculty (New Joiner / Successor)
                 </label>
-                <select
+                <ThemedSelect
+                  portal
                   value={incomingTeacherId}
-                  onChange={(e) => setIncomingTeacherId(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-emerald-300 bg-white px-3 text-xs font-bold text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-                >
-                  <option value="">-- Select Incoming Teacher --</option>
-                  {teachers
-                    .filter((t) => t.id !== outgoingTeacherId)
-                    .map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.fullName || t.name || t.employeeId} ({t.designation || 'Teacher'})
-                      </option>
-                    ))}
-                </select>
+                  onChange={(val) => setIncomingTeacherId(val)}
+                  options={[
+                    { value: '', label: '-- Select Incoming Teacher --' },
+                    ...teachers
+                      .filter((t) => t.id !== outgoingTeacherId)
+                      .map((t) => ({
+                        value: t.id,
+                        label: `${t.fullName || t.name || t.employeeId} (${t.designation || 'Teacher'})`,
+                      })),
+                  ]}
+                  className="w-full h-10 rounded-xl border border-emerald-300 bg-white px-3 text-xs font-bold text-slate-800 hover:border-emerald-400 transition"
+                />
                 <p className="text-[11px] text-emerald-700">
                   Will inherit the teaching periods and classrooms in the master routine.
                 </p>
@@ -562,18 +567,19 @@ export default function SubstitutionAndHandoverTab({
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                   3. Scope / Class Filter
                 </label>
-                <select
+                <ThemedSelect
+                  portal
                   value={handoverClassFilter}
-                  onChange={(e) => setHandoverClassFilter(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 focus:border-slate-600 focus:outline-hidden"
-                >
-                  <option value="All">All Assigned Classes & Periods</option>
-                  {CLASS_OPTIONS.map((c) => (
-                    <option key={c} value={c}>
-                      {['Nursery', 'LKG', 'UKG'].includes(c) ? `${c} Only` : `Class ${c} Only`}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setHandoverClassFilter(val)}
+                  options={[
+                    { value: 'All', label: 'All Assigned Classes & Periods' },
+                    ...CLASS_OPTIONS.map((c) => ({
+                      value: c,
+                      label: ['Nursery', 'LKG', 'UKG'].includes(c) ? `${c} Only` : `Class ${c} Only`,
+                    })),
+                  ]}
+                  className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-400 transition"
+                />
                 <p className="text-[11px] text-slate-500">
                   Select "All" to completely transfer the faculty's master routine.
                 </p>
@@ -690,34 +696,36 @@ export default function SubstitutionAndHandoverTab({
                     Checking teacher schedules...
                   </div>
                 ) : availableTeachers.length > 0 ? (
-                  <select
+                  <ThemedSelect
+                    portal
                     value={selectedSubstituteId}
-                    onChange={(e) => setSelectedSubstituteId(e.target.value)}
-                    className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 focus:border-amber-600 focus:outline-hidden"
-                  >
-                    {availableTeachers.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.fullName} · {t.designation || 'Faculty'} (Free Period {activeSlotToSubstitute.period_number})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setSelectedSubstituteId(val)}
+                    options={availableTeachers.map((t) => ({
+                      value: t.id,
+                      label: `${t.fullName} · ${t.designation || 'Faculty'} (Free Period ${activeSlotToSubstitute.period_number})`,
+                    }))}
+                    className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-400 transition"
+                  />
                 ) : (
                   <div className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-800 font-semibold">
                     No faculty members are completely free during Period {activeSlotToSubstitute.period_number}. You can still choose from staff:
-                    <select
-                      value={selectedSubstituteId}
-                      onChange={(e) => setSelectedSubstituteId(e.target.value)}
-                      className="w-full h-9 rounded-lg border border-amber-300 bg-white px-2.5 text-xs font-bold mt-2"
-                    >
-                      <option value="">-- Choose Staff --</option>
-                      {teachers
-                        .filter((t) => t.id !== activeSlotToSubstitute.teacher_id)
-                        .map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.fullName || t.name} ({t.designation || 'Staff'})
-                          </option>
-                        ))}
-                    </select>
+                    <div className="mt-2">
+                      <ThemedSelect
+                        portal
+                        value={selectedSubstituteId}
+                        onChange={(val) => setSelectedSubstituteId(val)}
+                        options={[
+                          { value: '', label: '-- Choose Staff --' },
+                          ...teachers
+                            .filter((t) => t.id !== activeSlotToSubstitute.teacher_id)
+                            .map((t) => ({
+                              value: t.id,
+                              label: `${t.fullName || t.name} (${t.designation || 'Staff'})`,
+                            })),
+                        ]}
+                        className="w-full h-9 rounded-lg border border-amber-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:border-amber-400 transition"
+                      />
+                    </div>
                   </div>
                 )}
               </div>

@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react'
 import StaffIdCard from './StaffIdCard'
 import StaffIdCardModal from './StaffIdCardModal'
 import { getTeachers, emitToast } from '../../Api/auth'
+import { saveBlobWithPicker } from '../../utils/fileDownload'
 import html2canvas from 'html2canvas-pro'
 import { jsPDF } from 'jspdf'
 
@@ -17,10 +18,39 @@ const createJsPdf = (options) => {
   return new Constructor(options)
 }
 
+const EMPTY_TEACHERS = []
+
+const normalizeStaffMember = (t) => {
+  const profile = t?.profile || {}
+  let meta = {}
+  try {
+    const rawContact = profile?.emergency_contact || t?.emergency_contact || ''
+    if (rawContact && rawContact.startsWith('{')) meta = JSON.parse(rawContact)
+  } catch (_) {}
+
+  return {
+    id: t?.id || t?._id || t?.user_id || '',
+    fullName: t?.fullName || profile?.full_name || t?.name || 'Staff Member',
+    employeeId: t?.employeeId || profile?.employee_id || `TCH-${String(t?.id || '101').slice(-3)}`,
+    mobile: t?.mobile || profile?.mobile || '-',
+    status: t?.status === 'inactive' ? 'on_leave' : 'present',
+    staffType: t?.staffType || profile?.staff_type || meta.staff_type || 'teaching',
+    department: t?.department || profile?.department || (meta.staff_type === 'non_teaching' ? 'Administration' : 'Academics'),
+    designation: t?.designation || profile?.designation || (meta.staff_type === 'non_teaching' ? 'Support Staff' : 'Faculty Member'),
+    subject: t?.subject || profile?.subject || meta.subject || '',
+    roleTitle: t?.roleTitle || profile?.role_title || meta.role_title || '',
+    dateOfBirth: t?.dateOfBirth || profile?.date_of_birth || t?.dob || '-',
+    fatherName: t?.fatherName || profile?.father_name || meta.father_name || '-',
+    address: t?.address || profile?.address || 'Bettiah, West Champaran, Bihar',
+    photoUrl: t?.photoUrl || profile?.photo_url || '',
+    aadharNumber: t?.aadharNumber || profile?.aadhar_number || meta.aadhar_number || '',
+  }
+}
+
 export default function StaffBatchIdCardGenerator({
   isOpen = true,
   onClose = null,
-  teachers = [],
+  teachers = EMPTY_TEACHERS,
   isPage = false,
 }) {
   if (!isOpen && !isPage) return null
@@ -28,53 +58,33 @@ export default function StaffBatchIdCardGenerator({
   // Fetch real teachers if not provided by parent
   const [autoTeachers, setAutoTeachers] = useState([])
   const [loadingTeachers, setLoadingTeachers] = useState(false)
+  const hasProvidedTeachers = Array.isArray(teachers) && teachers.length > 0
 
   useEffect(() => {
-    if (teachers && teachers.length > 0) return
+    if (hasProvidedTeachers) {
+      setLoadingTeachers(false)
+      return
+    }
     let isMounted = true
     setLoadingTeachers(true)
     getTeachers()
       .then((res) => {
         const list = Array.isArray(res?.teachers)
           ? res.teachers
+          : Array.isArray(res?.data?.teachers)
+          ? res.data.teachers
           : Array.isArray(res?.data)
           ? res.data
           : Array.isArray(res)
           ? res
           : []
-        if (isMounted && list.length > 0) {
-          // Normalize if needed
-          const normalized = list.map((t) => {
-            const profile = t?.profile || {}
-            let meta = {}
-            try {
-              const rawContact = profile?.emergency_contact || t?.emergency_contact || ''
-              if (rawContact && rawContact.startsWith('{')) meta = JSON.parse(rawContact)
-            } catch (_) {}
-
-            return {
-              id: t?.id || t?._id || t?.user_id || '',
-              fullName: t?.fullName || profile?.full_name || t?.name || 'Staff Member',
-              employeeId: t?.employeeId || profile?.employee_id || `TCH-${String(t?.id || '101').slice(-3)}`,
-              mobile: t?.mobile || profile?.mobile || '-',
-              status: t?.status === 'inactive' ? 'on_leave' : 'present',
-              staffType: t?.staffType || profile?.staff_type || meta.staff_type || 'teaching',
-              department: t?.department || profile?.department || (meta.staff_type === 'non_teaching' ? 'Administration' : 'Academics'),
-              designation: t?.designation || profile?.designation || (meta.staff_type === 'non_teaching' ? 'Support Staff' : 'Faculty Member'),
-              subject: t?.subject || profile?.subject || meta.subject || '',
-              roleTitle: t?.roleTitle || profile?.role_title || meta.role_title || '',
-              dateOfBirth: t?.dateOfBirth || profile?.date_of_birth || t?.dob || '-',
-              fatherName: t?.fatherName || profile?.father_name || meta.father_name || '-',
-              address: t?.address || profile?.address || 'Bettiah, West Champaran, Bihar',
-              photoUrl: t?.photoUrl || profile?.photo_url || '',
-              aadharNumber: t?.aadharNumber || profile?.aadhar_number || meta.aadhar_number || '',
-            }
-          })
-          setAutoTeachers(normalized)
+        if (isMounted) {
+          setAutoTeachers(list.map(normalizeStaffMember))
         }
       })
       .catch((err) => {
         console.warn('Could not auto-fetch teachers:', err)
+        if (isMounted) setAutoTeachers([])
       })
       .finally(() => {
         if (isMounted) setLoadingTeachers(false)
@@ -82,13 +92,13 @@ export default function StaffBatchIdCardGenerator({
     return () => {
       isMounted = false
     }
-  }, [teachers])
+  }, [hasProvidedTeachers])
 
   const effectiveTeachers = useMemo(() => {
-    if (teachers && teachers.length > 0) return teachers
+    if (hasProvidedTeachers) return teachers.map(normalizeStaffMember)
     if (autoTeachers && autoTeachers.length > 0) return autoTeachers
     return []
-  }, [teachers, autoTeachers])
+  }, [hasProvidedTeachers, teachers, autoTeachers])
 
   const getTodayFormatted = () => {
     const d = new Date()
@@ -192,7 +202,6 @@ export default function StaffBatchIdCardGenerator({
     }
 
     setDownloadingPdf(true)
-    emitToast('info', `Rendering official A4 PDF (${a4Pages.length} Sheet${a4Pages.length > 1 ? 's' : ''})...`, 'Please wait')
 
     // Reset zoom
     const zoomContainers = document.querySelectorAll('.staff-sheet-zoom-container')
@@ -233,23 +242,11 @@ export default function StaffBatchIdCardGenerator({
       }
 
       const filename = `Star_Public_School_Staff_ID_Cards_${categoryFilter}_${Date.now()}.pdf`
-      try {
-        pdf.save(filename)
-      } catch (_) {
-        const blob = pdf.output('blob')
-        const blobUrl = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = blobUrl
-        a.download = filename
-        document.body.appendChild(a)
-        a.click()
-        setTimeout(() => {
-          if (document.body.contains(a)) document.body.removeChild(a)
-          URL.revokeObjectURL(blobUrl)
-        }, 1000)
+      const pdfBlob = pdf.output('blob')
+      const saveResult = await saveBlobWithPicker(pdfBlob, filename, 'PDF Document', 'application/pdf', ['.pdf'])
+      if (saveResult === 'saved') {
+        emitToast('success', `Saved ${filename} successfully!`, 'PDF Downloaded')
       }
-
-      emitToast('success', `Saved ${filename} successfully!`, 'PDF Downloaded')
     } catch (err) {
       console.error('Failed to generate PDF:', err)
       emitToast('error', `PDF download failed: ${err?.message || 'Error creating PDF'}`, 'Error')
@@ -266,7 +263,6 @@ export default function StaffBatchIdCardGenerator({
   const handleDownloadSheetPNG = async () => {
     if (a4Pages.length === 0) return
     setDownloadingPng(true)
-    emitToast('info', 'Rendering High-Resolution PNG Sheet...', 'Please wait')
 
     const zoomContainers = document.querySelectorAll('.staff-sheet-zoom-container')
     zoomContainers.forEach((el) => {
@@ -292,20 +288,13 @@ export default function StaffBatchIdCardGenerator({
       })
 
       const filename = `Staff_ID_Sheet_${Date.now()}.png`
-      canvas.toBlob((blob) => {
-        const url = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png')
-        const link = document.createElement('a')
-        link.download = filename
-        link.href = url
-        document.body.appendChild(link)
-        link.click()
-        setTimeout(() => {
-          if (document.body.contains(link)) document.body.removeChild(link)
-          if (blob) URL.revokeObjectURL(url)
-        }, 1000)
-      }, 'image/png')
+      const pngBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+      if (!pngBlob) throw new Error('Could not generate PNG image')
 
-      emitToast('success', 'High-Resolution Sheet PNG downloaded!', 'Download Complete')
+      const saveResult = await saveBlobWithPicker(pngBlob, filename, 'PNG Image', 'image/png', ['.png'])
+      if (saveResult === 'saved') {
+        emitToast('success', 'High-Resolution Sheet PNG downloaded!', 'Download Complete')
+      }
     } catch (err) {
       console.error('PNG sheet download failed:', err)
       emitToast('error', 'PNG sheet render failed', 'Error')
@@ -394,15 +383,16 @@ export default function StaffBatchIdCardGenerator({
           }
 
           html, body {
-            width: 210mm !important;
+            width: 100% !important;
             height: auto !important;
+            min-height: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
             background: #ffffff !important;
             overflow: visible !important;
           }
 
-          nav, header, aside, footer, .sps-print-no-show {
+          nav, header, aside, footer, .sps-print-no-show, body > *:not(#root) {
             display: none !important;
             visibility: hidden !important;
             height: 0 !important;
@@ -411,40 +401,70 @@ export default function StaffBatchIdCardGenerator({
           }
 
           #root,
-          .fixed,
-          div[class*="fixed"],
-          div[class*="overflow-"],
-          div[class*="max-h-"] {
+          .sps-layout-shell,
+          .sps-layout-body,
+          .sps-page-shell,
+          .sps-page-scroll,
+          .sps-id-studio-root,
+          .sps-id-modal-backdrop,
+          .sps-id-modal-shell {
             position: static !important;
             inset: auto !important;
             max-height: none !important;
             max-width: none !important;
+            min-height: 0 !important;
             width: 100% !important;
             height: auto !important;
             overflow: visible !important;
             box-shadow: none !important;
             border: none !important;
-            background: transparent !important;
+            background: #ffffff !important;
             padding: 0 !important;
             margin: 0 !important;
+            display: block !important;
+          }
+
+          #sps-staff-printable-area,
+          #sps-staff-printable-area * {
+            visibility: visible !important;
+          }
+
+          #sps-staff-printable-area {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            width: 100% !important;
+            margin: 0 auto !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            background: #ffffff !important;
           }
 
           .staff-sheet-zoom-container {
             transform: none !important;
-            display: block !important;
-            margin: 0 !important;
+            display: flex !important;
+            justify-content: center !important;
+            margin: 0 auto !important;
             padding: 0 !important;
           }
 
           .staff-a4-sheet {
             page-break-after: always !important;
             break-after: page !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
             box-shadow: none !important;
             border: none !important;
-            margin: 0 !important;
+            margin: 0 auto !important;
             width: 210mm !important;
-            height: 297mm !important;
-            padding: 16mm 17.5mm !important;
+            height: 295mm !important;
+            max-height: 295mm !important;
+            padding: 14mm 17.5mm !important;
+          }
+
+          .staff-sheet-wrapper:last-child .staff-a4-sheet {
+            page-break-after: auto !important;
+            break-after: auto !important;
           }
 
           .staff-id-card-cell {
@@ -454,39 +474,41 @@ export default function StaffBatchIdCardGenerator({
       `}</style>
 
       <div className={shellClass} onClick={(e) => e.stopPropagation()}>
-        {/* Top Header */}
-        <div className="bg-[#071d3f] text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0 sps-print-no-show border-b border-blue-950">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-md">
-              <span className="material-symbols-outlined text-xl text-slate-950">badge</span>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-black tracking-tight">
-                  Faculty & Staff ID Card Studio
-                </h1>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-slate-950">
-                  CR80 PVC Specification
-                </span>
+        {/* Top Header (Standalone Modal Mode Only — page tab uses parent header) */}
+        {!isPage && (
+          <div className="bg-[#071d3f] text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0 sps-print-no-show border-b border-blue-950">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-md">
+                <span className="material-symbols-outlined text-xl text-slate-950">badge</span>
               </div>
-              <p className="text-xs text-blue-200/80 mt-0.5">
-                Generate, batch print, and export high-resolution PVC identity cards for teaching and non-teaching personnel.
-              </p>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-base sm:text-lg font-bold tracking-tight">
+                    Faculty & Staff ID Card Studio
+                  </h1>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-slate-950">
+                    CR80 PVC Specification
+                  </span>
+                </div>
+                <p className="text-xs text-blue-200/80 mt-0.5">
+                  Generate, batch print, and export high-resolution PVC identity cards for teaching and non-teaching personnel.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {onClose && (
+                <button
+                  onClick={onClose}
+                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+                  title="Close Studio"
+                >
+                  <span className="material-symbols-outlined text-lg">close</span>
+                </button>
+              )}
             </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            {onClose && !isPage && (
-              <button
-                onClick={onClose}
-                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
-                title="Close Studio"
-              >
-                <span className="material-symbols-outlined text-lg">close</span>
-              </button>
-            )}
-          </div>
-        </div>
+        )}
 
         {/* Toolbar & Filter Bar */}
         <div className="bg-white border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 sps-print-no-show">
@@ -652,43 +674,45 @@ export default function StaffBatchIdCardGenerator({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {viewMode === 'sheet' && (
+          {!isPage && (
+            <div className="flex items-center gap-2">
+              {viewMode === 'sheet' && (
+                <button
+                  onClick={handleDownloadSheetPNG}
+                  disabled={downloadingPng || selectedTeachersList.length === 0}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs disabled:opacity-50"
+                  title="Download Page 1 as high-res PNG"
+                >
+                  <span className="material-symbols-outlined text-sm text-indigo-600">image</span>
+                  <span>{downloadingPng ? 'Saving PNG...' : 'Download PNG Sheet'}</span>
+                </button>
+              )}
+
               <button
-                onClick={handleDownloadSheetPNG}
-                disabled={downloadingPng || selectedTeachersList.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs disabled:opacity-50"
-                title="Download Page 1 as high-res PNG"
+                onClick={handleDownloadPDF}
+                disabled={downloadingPdf || selectedTeachersList.length === 0}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm transition-all disabled:opacity-50 active:scale-[0.98]"
+                title="Download all selected cards as multi-page A4 PDF"
               >
-                <span className="material-symbols-outlined text-sm text-indigo-600">image</span>
-                <span>Download PNG Sheet</span>
+                <span className="material-symbols-outlined text-sm">picture_as_pdf</span>
+                <span>{downloadingPdf ? 'Rendering PDF...' : `Download PDF (${a4Pages.length} pgs)`}</span>
               </button>
-            )}
 
-            <button
-              onClick={handleDownloadPDF}
-              disabled={downloadingPdf || selectedTeachersList.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm transition-all disabled:opacity-50 active:scale-[0.98]"
-              title="Download all selected cards as multi-page A4 PDF"
-            >
-              <span className="material-symbols-outlined text-sm">picture_as_pdf</span>
-              <span>{downloadingPdf ? 'Rendering PDF...' : `Download PDF (${a4Pages.length} pgs)`}</span>
-            </button>
-
-            <button
-              onClick={handlePrintAll}
-              disabled={selectedTeachersList.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#071d3f] hover:bg-[#122e58] text-white px-3.5 py-1.5 text-xs font-extrabold shadow-sm transition-all disabled:opacity-50 active:scale-[0.98]"
-              title="Print all cards on standard A4 paper"
-            >
-              <span className="material-symbols-outlined text-sm text-amber-300">print</span>
-              <span>Print A4 Sheets</span>
-            </button>
-          </div>
+              <button
+                onClick={handlePrintAll}
+                disabled={selectedTeachersList.length === 0}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#071d3f] hover:bg-[#122e58] text-white px-3.5 py-1.5 text-xs font-extrabold shadow-sm transition-all disabled:opacity-50 active:scale-[0.98]"
+                title="Print all cards on standard A4 paper"
+              >
+                <span className="material-symbols-outlined text-sm text-amber-300">print</span>
+                <span>Print A4 Sheets</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Studio Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-200/60 min-h-[460px]">
+        <div id="sps-staff-printable-area" className="flex-1 overflow-x-auto overflow-y-auto p-4 sm:p-6 bg-slate-200/60 min-h-[460px] max-h-[calc(100vh-210px)]">
           {loadingTeachers ? (
             <div className="flex flex-col items-center justify-center h-64 text-slate-500">
               <span className="material-symbols-outlined text-4xl animate-spin text-blue-600 mb-2">
@@ -706,9 +730,9 @@ export default function StaffBatchIdCardGenerator({
             /* ====================================================
                A4 SHEET LAYOUT (9 Cards Per Page, Exact 55mm x 85mm)
                ==================================================== */
-            <div className="flex flex-col items-center gap-8 pb-12">
+            <div className="w-max min-w-full flex flex-col items-center gap-8 pb-12 mx-auto">
               {a4Pages.map((pageCards, pageIdx) => (
-                <div key={pageIdx} className="flex flex-col items-center gap-2">
+                <div key={pageIdx} className="staff-sheet-wrapper flex flex-col items-center gap-2">
                   <div className="text-[11px] font-bold text-slate-500 sps-print-no-show flex items-center justify-between w-full max-w-[210mm] px-1">
                     <span>
                       Sheet {pageIdx + 1} of {a4Pages.length} ({pageCards.length} cards)

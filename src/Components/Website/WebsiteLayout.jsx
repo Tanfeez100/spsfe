@@ -1,6 +1,7 @@
 import React from 'react'
 import WebsiteHeader from '../WebsiteHeader'
 import WebsiteFooter from '../WebsiteFooter'
+import AdmissionPopupModal from './AdmissionPopupModal'
 
 function WebsiteLayout({ children }) {
   return (
@@ -14,6 +15,7 @@ function WebsiteLayout({ children }) {
         <main className="relative z-10">{children}</main>
         <WebsiteFooter />
       </div>
+      <AdmissionPopupModal />
     </div>
   )
 }

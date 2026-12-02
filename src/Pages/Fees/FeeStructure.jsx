@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { createFeeStructure, getFeeStructures, updateFeeStructure, deleteFeeStructure } from '../../Api/fees'
 import { CLASS_OPTIONS, SECTION_OPTIONS, normalizeSchoolClass } from '../../constants/schoolOptions'
+import TableActionMenu from '../../Components/TableActionMenu'
+import ThemedSelect from '../../Components/ThemedSelect'
 
 const FEE_TYPES = [
   { name: 'Tuition Fee', defaultPeriod: 'monthly' },
@@ -135,6 +137,12 @@ function FeeStructure() {
           setError(response?.message || 'Failed to create fee structures')
         }
       } else {
+        if (!formData.class) {
+          setError('Please select a class')
+          setLoading(false)
+          return
+        }
+
         const payload = {
           class: normalizeSchoolClass(formData.class),
           fee_name: formData.fee_name,
@@ -365,59 +373,43 @@ function FeeStructure() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
           {/* Filter by Class */}
           <div className="lg:col-span-5">
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5" htmlFor="filter-class">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">
               Filter by Class
             </label>
-            <div className="relative">
-              <select
-                id="filter-class"
-                value={classFilter}
-                onChange={(e) => setClassFilter(e.target.value)}
-                className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition appearance-none text-slate-800 cursor-pointer hover:border-slate-300"
-              >
-                <option value="all">All Classes</option>
-                <option value="Nursery">Class Nursery</option>
-                <option value="LKG">Class LKG</option>
-                <option value="UKG">Class UKG</option>
-                {CLASS_OPTIONS.map((cls) => (
-                  <option key={cls} value={cls}>
-                    {cls.startsWith('Class ') ? cls : `Class ${cls}`}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path d="M19 9l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-                </svg>
-              </div>
-            </div>
+            <ThemedSelect
+              value={classFilter}
+              onChange={(val) => setClassFilter(val)}
+              options={[
+                { value: 'all', label: 'All Classes' },
+                { value: 'Nursery', label: 'Class Nursery' },
+                { value: 'LKG', label: 'Class LKG' },
+                { value: 'UKG', label: 'Class UKG' },
+                ...CLASS_OPTIONS.map((cls) => ({
+                  value: cls,
+                  label: cls.startsWith('Class ') ? cls : `Class ${cls}`,
+                })),
+              ]}
+              className="w-full h-10 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 text-slate-800 hover:border-slate-300 transition"
+            />
           </div>
 
           {/* Filter by Section */}
           <div className="lg:col-span-5">
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5" htmlFor="filter-section">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">
               Filter by Section
             </label>
-            <div className="relative">
-              <select
-                id="filter-section"
-                value={sectionFilter}
-                onChange={(e) => setSectionFilter(e.target.value)}
-                className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition appearance-none text-slate-800 cursor-pointer hover:border-slate-300"
-              >
-                <option value="all">All Sections</option>
-                {SECTION_OPTIONS.map((sec) => (
-                  <option key={sec} value={sec}>
-                    Section {sec}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path d="M19 9l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-                </svg>
-              </div>
-            </div>
+            <ThemedSelect
+              value={sectionFilter}
+              onChange={(val) => setSectionFilter(val)}
+              options={[
+                { value: 'all', label: 'All Sections' },
+                ...SECTION_OPTIONS.map((sec) => ({
+                  value: sec,
+                  label: `Section ${sec}`,
+                })),
+              ]}
+              className="w-full h-10 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 text-slate-800 hover:border-slate-300 transition"
+            />
           </div>
 
           {/* Reset Filter Button */}
@@ -439,11 +431,14 @@ function FeeStructure() {
       {/* ========================================================
           KPI METRIC CARDS (With Lite Color Gradients matching HTML)
           ======================================================== */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-purpose="kpi-metrics-grid">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5" data-purpose="kpi-metrics-grid">
         {/* KPI 1: TOTAL CLASSES */}
-        <div className="rounded-2xl p-5 border border-blue-100 bg-gradient-to-br from-[#eff6ff] to-white shadow-2xs flex items-center gap-4 transition hover:shadow-md">
-          <div className="w-12 h-12 rounded-xl bg-blue-100/80 border border-blue-200/60 flex items-center justify-center text-blue-600 flex-shrink-0">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div
+          className="rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center gap-3.5"
+          style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(239, 246, 255, 0.85) 100%)' }}
+        >
+          <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200/60 flex items-center justify-center text-blue-600 flex-shrink-0">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
                 strokeLinecap="round"
@@ -453,16 +448,19 @@ function FeeStructure() {
             </svg>
           </div>
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Classes</div>
-            <div className="text-2xl font-extrabold text-slate-900 mt-0.5">{totalClasses}</div>
+            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Total Classes</div>
+            <div className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{totalClasses}</div>
             <p className="text-[11px] text-blue-600 font-medium">Configured in session</p>
           </div>
         </div>
 
         {/* KPI 2: TOTAL FEES */}
-        <div className="rounded-2xl p-5 border border-emerald-100 bg-gradient-to-br from-[#ecfdf5] to-white shadow-2xs flex items-center gap-4 transition hover:shadow-md">
-          <div className="w-12 h-12 rounded-xl bg-emerald-100/80 border border-emerald-200/60 flex items-center justify-center text-emerald-600 flex-shrink-0">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div
+          className="rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center gap-3.5"
+          style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(236, 253, 245, 0.85) 100%)' }}
+        >
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/60 flex items-center justify-center text-emerald-600 flex-shrink-0">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"
                 strokeLinecap="round"
@@ -472,16 +470,19 @@ function FeeStructure() {
             </svg>
           </div>
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Fees</div>
-            <div className="text-2xl font-extrabold text-slate-900 mt-0.5">{totalFees}</div>
+            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Total Fees</div>
+            <div className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{totalFees}</div>
             <p className="text-[11px] text-emerald-600 font-medium">Fee Heads Defined</p>
           </div>
         </div>
 
         {/* KPI 3: TOTAL AMOUNT */}
-        <div className="rounded-2xl p-5 border border-amber-100 bg-gradient-to-br from-[#fef3c7] to-white shadow-2xs flex items-center gap-4 transition hover:shadow-md">
-          <div className="w-12 h-12 rounded-xl bg-amber-100/80 border border-amber-200/60 flex items-center justify-center text-amber-600 flex-shrink-0">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div
+          className="rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center gap-3.5"
+          style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(255, 251, 235, 0.85) 100%)' }}
+        >
+          <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/60 flex items-center justify-center text-amber-600 flex-shrink-0">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
                 strokeLinecap="round"
@@ -491,16 +492,19 @@ function FeeStructure() {
             </svg>
           </div>
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Amount</div>
-            <div className="text-2xl font-extrabold text-slate-900 mt-0.5">₹{totalAmount.toLocaleString('en-IN')}</div>
+            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Total Amount</div>
+            <div className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">₹{totalAmount.toLocaleString('en-IN')}</div>
             <p className="text-[11px] text-amber-700 font-medium">Per student baseline</p>
           </div>
         </div>
 
         {/* KPI 4: REQ / OPT */}
-        <div className="rounded-2xl p-5 border border-purple-100 bg-gradient-to-br from-[#f3e8ff] to-white shadow-2xs flex items-center gap-4 transition hover:shadow-md">
-          <div className="w-12 h-12 rounded-xl bg-purple-100/80 border border-purple-200/60 flex items-center justify-center text-purple-600 flex-shrink-0">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div
+          className="rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center gap-3.5"
+          style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(250, 245, 255, 0.85) 100%)' }}
+        >
+          <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-200/60 flex items-center justify-center text-purple-600 flex-shrink-0">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
                 strokeLinecap="round"
@@ -510,8 +514,8 @@ function FeeStructure() {
             </svg>
           </div>
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Req / Opt</div>
-            <div className="text-2xl font-extrabold text-slate-900 mt-0.5">
+            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Req / Opt</div>
+            <div className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">
               {requiredCount} / {optionalCount}
             </div>
             <p className="text-[11px] text-purple-600 font-medium">
@@ -695,39 +699,26 @@ function FeeStructure() {
 
                             {/* Actions */}
                             <td className="py-4 px-6 text-right">
-                              <div className="inline-flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handleEdit(fee)}
-                                  className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
-                                  title="Edit Fee"
-                                >
-                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth="2"
-                                    ></path>
-                                  </svg>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(fee.id)}
-                                  disabled={deletingId === fee.id}
-                                  className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-                                  title="Delete Fee"
-                                >
-                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth="2"
-                                    ></path>
-                                  </svg>
-                                </button>
-                              </div>
+                              <TableActionMenu
+                                items={[
+                                  {
+                                    key: 'edit',
+                                    label: 'Edit Fee',
+                                    icon: 'edit',
+                                    tone: 'amber',
+                                    onClick: () => handleEdit(fee),
+                                  },
+                                  {
+                                    key: 'delete',
+                                    label: deletingId === fee.id ? 'Deleting...' : 'Delete Fee',
+                                    icon: 'delete',
+                                    tone: 'rose',
+                                    dividerBefore: true,
+                                    disabled: deletingId === fee.id,
+                                    onClick: () => handleDelete(fee.id),
+                                  },
+                                ]}
+                              />
                             </td>
                           </tr>
                         ))}
@@ -822,21 +813,17 @@ function FeeStructure() {
                   <>
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1.5">Class (for all) *</label>
-                      <select
-                        required
+                      <ThemedSelect
+                        portal
                         value={bulkData[0]?.class || ''}
-                        onChange={(e) => updateBulkClassForAll(e.target.value)}
-                        className="w-full h-11 px-3.5 border border-slate-200 rounded-xl bg-white text-slate-900 text-xs font-semibold focus:border-blue-500 focus:outline-hidden transition"
-                      >
-                        <option value="" disabled>
-                          Select class
-                        </option>
-                        {CLASS_OPTIONS.map((className) => (
-                          <option key={className} value={className}>
-                            {className}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => updateBulkClassForAll(val)}
+                        placeholder="Select class"
+                        options={CLASS_OPTIONS.map((className) => ({
+                          value: className,
+                          label: className,
+                        }))}
+                        className="w-full h-11 px-3.5 border border-slate-200 rounded-xl bg-white text-slate-900 text-xs font-semibold hover:border-slate-300 transition"
+                      />
                       <p className="text-[11px] text-slate-500 mt-1">This class will be applied to all fee structures below</p>
                     </div>
 
@@ -883,14 +870,18 @@ function FeeStructure() {
                                       />
                                     </td>
                                     <td className="py-2 text-center">
-                                      <select
-                                        value={fee.period}
-                                        onChange={(e) => updateBulkFee(rowIndex, feeIndex, 'period', e.target.value)}
-                                        className="h-8 px-2 text-xs border border-slate-200 rounded-lg bg-white"
-                                      >
-                                        <option value="monthly">Monthly</option>
-                                        <option value="yearly">Yearly</option>
-                                      </select>
+                                      <div className="w-28 mx-auto">
+                                        <ThemedSelect
+                                          portal
+                                          value={fee.period}
+                                          onChange={(val) => updateBulkFee(rowIndex, feeIndex, 'period', val)}
+                                          options={[
+                                            { value: 'monthly', label: 'Monthly' },
+                                            { value: 'yearly', label: 'Yearly' },
+                                          ]}
+                                          className="h-8 px-2.5 text-xs font-medium border border-slate-200 rounded-lg bg-white text-slate-800 hover:border-slate-300 transition"
+                                        />
+                                      </div>
                                     </td>
                                     <td className="py-2 text-center">
                                       <input
@@ -922,21 +913,17 @@ function FeeStructure() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1.5">Class *</label>
-                        <select
-                          required
+                        <ThemedSelect
+                          portal
                           value={formData.class}
-                          onChange={(e) => setFormData({ ...formData, class: e.target.value })}
-                          className="w-full h-11 px-3 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-900 focus:border-blue-500 focus:outline-hidden"
-                        >
-                          <option value="" disabled>
-                            Select class
-                          </option>
-                          {CLASS_OPTIONS.map((className) => (
-                            <option key={className} value={className}>
-                              {className}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => setFormData({ ...formData, class: val })}
+                          placeholder="Select class"
+                          options={CLASS_OPTIONS.map((className) => ({
+                            value: className,
+                            label: className,
+                          }))}
+                          className="w-full h-11 px-3 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-900 hover:border-slate-300 transition"
+                        />
                       </div>
 
                       <div>
@@ -967,15 +954,16 @@ function FeeStructure() {
 
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1.5">Period *</label>
-                        <select
-                          required
+                        <ThemedSelect
+                          portal
                           value={formData.period}
-                          onChange={(e) => setFormData({ ...formData, period: e.target.value })}
-                          className="w-full h-11 px-3 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-900 focus:border-blue-500 focus:outline-hidden"
-                        >
-                          <option value="monthly">Monthly</option>
-                          <option value="yearly">Yearly</option>
-                        </select>
+                          onChange={(val) => setFormData({ ...formData, period: val })}
+                          options={[
+                            { value: 'monthly', label: 'Monthly' },
+                            { value: 'yearly', label: 'Yearly' },
+                          ]}
+                          className="w-full h-11 px-3 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-900 hover:border-slate-300 transition"
+                        />
                       </div>
                     </div>
 

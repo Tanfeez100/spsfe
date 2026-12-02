@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { getExamOverviewApi } from '../../../Api/examinations'
 import { emitToast } from '../../../Api/auth'
+import ThemedSelect from '../../../Components/ThemedSelect'
 
 export default function ExamOverviewTab({ onNavigateTab, onSelectExam }) {
   const [loading, setLoading] = useState(true)
@@ -40,14 +41,18 @@ export default function ExamOverviewTab({ onNavigateTab, onSelectExam }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div className="flex items-center gap-2">
           <label className="text-xs font-semibold text-slate-600">Academic Session:</label>
-          <select
-            value={session}
-            onChange={(e) => setSession(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-2xs focus:border-blue-500 focus:outline-none"
-          >
-            <option value="2026-27">2026–27</option>
-            <option value="2025-26">2025–26</option>
-          </select>
+          <div className="w-28">
+            <ThemedSelect
+              portal
+              value={session}
+              onChange={(val) => setSession(val)}
+              options={[
+                { value: '2026-27', label: '2026–27' },
+                { value: '2025-26', label: '2025–26' },
+              ]}
+              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 shadow-2xs hover:border-slate-300 transition"
+            />
+          </div>
           <button
             onClick={() => fetchOverview(session)}
             className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors shadow-2xs"
@@ -56,92 +61,67 @@ export default function ExamOverviewTab({ onNavigateTab, onSelectExam }) {
             <span className="material-symbols-outlined text-sm">refresh</span>
           </button>
         </div>
-
-        {/* Quick Actions */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => onNavigateTab('exam-setup')}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#132c4e] px-3 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-[#1e3a8a] transition-colors"
-          >
-            <span className="material-symbols-outlined text-sm">add</span>
-            Create Exam
-          </button>
-          <button
-            onClick={() => onNavigateTab('timetable')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition-colors"
-          >
-            <span className="material-symbols-outlined text-sm">calendar_month</span>
-            Timetable
-          </button>
-          <button
-            onClick={() => onNavigateTab('results')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition-colors"
-          >
-            <span className="material-symbols-outlined text-sm">workspace_premium</span>
-            View Results
-          </button>
-        </div>
       </div>
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {/* Card 1: Total Exams */}
-        <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-2xs">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-semibold">Total Exams</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider">Total Exams</span>
             <span className="material-symbols-outlined text-base text-blue-600">assignment</span>
           </div>
-          <p className="mt-1 text-2xl font-extrabold text-[#0f1e36]">{summary.totalExams}</p>
+          <p className="mt-1 text-lg sm:text-xl font-bold text-[#0f1e36]">{summary.totalExams}</p>
           <p className="mt-0.5 text-[10px] text-slate-400">Session {session}</p>
         </div>
 
         {/* Card 2: Ongoing */}
-        <div className="rounded-xl border border-emerald-200/90 bg-emerald-50/40 p-3.5 shadow-2xs">
+        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-emerald-700">
-            <span className="text-[11px] font-semibold">Ongoing</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider">Ongoing</span>
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
           </div>
-          <p className="mt-1 text-2xl font-extrabold text-emerald-800">{summary.ongoingExams}</p>
+          <p className="mt-1 text-lg sm:text-xl font-bold text-emerald-800">{summary.ongoingExams}</p>
           <p className="mt-0.5 text-[10px] text-emerald-600 font-medium">Currently active</p>
         </div>
 
         {/* Card 3: Upcoming */}
-        <div className="rounded-xl border border-amber-200/90 bg-amber-50/40 p-3.5 shadow-2xs">
+        <div className="rounded-xl border border-amber-200/80 bg-amber-50/40 p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-amber-700">
-            <span className="text-[11px] font-semibold">Upcoming</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider">Upcoming</span>
             <span className="material-symbols-outlined text-base text-amber-600">schedule</span>
           </div>
-          <p className="mt-1 text-2xl font-extrabold text-amber-800">{summary.upcomingExams}</p>
+          <p className="mt-1 text-lg sm:text-xl font-bold text-amber-800">{summary.upcomingExams}</p>
           <p className="mt-0.5 text-[10px] text-amber-600 font-medium">Scheduled soon</p>
         </div>
 
         {/* Card 4: Completed */}
-        <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-2xs">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-semibold">Completed</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider">Completed</span>
             <span className="material-symbols-outlined text-base text-slate-600">task_alt</span>
           </div>
-          <p className="mt-1 text-2xl font-extrabold text-[#0f1e36]">{summary.completedExams}</p>
+          <p className="mt-1 text-lg sm:text-xl font-bold text-[#0f1e36]">{summary.completedExams}</p>
           <p className="mt-0.5 text-[10px] text-slate-400">Past terms</p>
         </div>
 
         {/* Card 5: Pending Marks */}
-        <div className="rounded-xl border border-rose-200/90 bg-rose-50/40 p-3.5 shadow-2xs">
+        <div className="rounded-xl border border-rose-200/80 bg-rose-50/40 p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-rose-700">
-            <span className="text-[11px] font-semibold">Pending Marks</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider">Pending Marks</span>
             <span className="material-symbols-outlined text-base text-rose-600">rate_review</span>
           </div>
-          <p className="mt-1 text-2xl font-extrabold text-rose-800">{summary.pendingMarksCount}</p>
+          <p className="mt-1 text-lg sm:text-xl font-bold text-rose-800">{summary.pendingMarksCount}</p>
           <p className="mt-0.5 text-[10px] text-rose-600 font-medium">Draft / review entries</p>
         </div>
 
         {/* Card 6: Awaiting Approval */}
-        <div className="rounded-xl border border-indigo-200/90 bg-indigo-50/40 p-3.5 shadow-2xs">
+        <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-indigo-700">
-            <span className="text-[11px] font-semibold">Awaiting Approval</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider">Awaiting Approval</span>
             <span className="material-symbols-outlined text-base text-indigo-600">verified</span>
           </div>
-          <p className="mt-1 text-2xl font-extrabold text-indigo-800">{summary.awaitingApprovalCount}</p>
+          <p className="mt-1 text-lg sm:text-xl font-bold text-indigo-800">{summary.awaitingApprovalCount}</p>
           <p className="mt-0.5 text-[10px] text-indigo-600 font-medium">Results pending release</p>
         </div>
       </div>

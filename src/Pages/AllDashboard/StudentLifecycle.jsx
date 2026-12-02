@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { emitToast } from '../../Api/auth'
 import { getAllStudents, leaveStudent, rejoinStudent } from '../../Api/students'
+import ThemedDatePicker from '../../Components/ThemedDatePicker'
 
 function StudentLifecycle() {
   const [activeStudentsData, setActiveStudentsData] = useState([])
@@ -305,7 +306,7 @@ function StudentLifecycle() {
     <div className="space-y-4 sm:space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900">Student Leave & Rejoin</h2>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Student Leave & Rejoin</h1>
           <p className="text-xs sm:text-sm text-slate-600">
             Separate lifecycle page with UUID-based student tracking.
           </p>
@@ -564,11 +565,10 @@ function StudentLifecycle() {
           <div className="w-full max-w-md gps-card rounded-xl shadow-xl p-4">
             <h3 className="text-lg font-bold text-slate-900">Mark Student Leave</h3>
             <form onSubmit={submitLeave} className="space-y-3">
-              <input
-                type="date"
+              <ThemedDatePicker
                 value={leaveModal.leave_date}
                 onChange={(e) => setLeaveModal((prev) => ({ ...prev, leave_date: e.target.value }))}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm"
+                className="w-full h-10 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm"
                 required
               />
               <textarea

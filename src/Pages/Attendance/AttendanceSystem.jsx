@@ -18,6 +18,8 @@ import {
   getTeacherAttendanceRecords,
 } from '../../Api/teacherAttendance'
 import { normalizeSchoolClass, sortSchoolClasses } from '../../constants/schoolOptions'
+import ThemedDatePicker from '../../Components/ThemedDatePicker'
+import ThemedSelect from '../../Components/ThemedSelect'
 
 // Helper utilities
 const today = () => new Date().toISOString().split('T')[0]
@@ -293,34 +295,28 @@ function StudentAttendanceRegister({
 
       {/* Filter and Action Controls */}
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <div className="relative">
-          <select
+        <div className="w-32 sm:w-36">
+          <ThemedSelect
+            portal
             value={selected.class}
-            onChange={(e) => setSelected((prev) => ({ ...prev, class: e.target.value }))}
-            className="h-10 rounded-xl border border-slate-200 bg-white pl-4 pr-9 text-sm font-bold text-[#0f1e36] shadow-2xs focus:border-slate-400 focus:outline-none appearance-none cursor-pointer"
-          >
-            {(classes.length > 0 ? classes : ['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8']).map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-          <span className="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
-            keyboard_arrow_down
-          </span>
+            onChange={(val) => setSelected((prev) => ({ ...prev, class: val }))}
+            options={
+              classes.length > 0
+                ? classes
+                : ['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8']
+            }
+            className="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold text-[#0f1e36] shadow-2xs hover:border-slate-300 transition"
+          />
         </div>
 
-        <div className="relative">
-          <select
+        <div className="w-20">
+          <ThemedSelect
+            portal
             value={selected.section}
-            onChange={(e) => setSelected((prev) => ({ ...prev, section: e.target.value }))}
-            className="h-10 rounded-xl border border-slate-200 bg-white pl-4 pr-9 text-sm font-bold text-[#0f1e36] shadow-2xs focus:border-slate-400 focus:outline-none appearance-none cursor-pointer"
-          >
-            {sections.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-          <span className="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
-            keyboard_arrow_down
-          </span>
+            onChange={(val) => setSelected((prev) => ({ ...prev, section: val }))}
+            options={sections}
+            className="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold text-[#0f1e36] shadow-2xs hover:border-slate-300 transition"
+          />
         </div>
 
         <button
@@ -1055,25 +1051,22 @@ function HolidayCalendarCanva({ user }) {
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-500 mb-1">Date</label>
-                <input
-                  type="date"
+                <ThemedDatePicker
                   required
                   value={newDate}
                   onChange={(e) => setNewDate(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-slate-200 px-3 text-sm focus:outline-none focus:border-slate-400"
+                  className="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"
                 />
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-500 mb-1">Holiday Category</label>
-                <select
+                <ThemedSelect
+                  portal
                   value={newType}
-                  onChange={(e) => setNewType(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-slate-200 px-3 text-sm focus:outline-none focus:border-slate-400"
-                >
-                  <option value="Public holiday">Public holiday</option>
-                  <option value="School holiday">School holiday</option>
-                  <option value="Observance">Observance</option>
-                </select>
+                  onChange={(val) => setNewType(val)}
+                  options={['Public holiday', 'School holiday', 'Observance']}
+                  className="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:border-slate-300 transition"
+                />
               </div>
               <div className="flex gap-2 pt-2">
                 <button
@@ -1126,31 +1119,31 @@ function MonthlyAnalysisCanva() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-xl font-black text-[#0f1e36]">
+        <h2 className="text-lg sm:text-xl font-bold text-[#0f1e36]">
           Monthly Analysis & Defaulters
         </h2>
       </div>
 
       {/* 4 Metric KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-          <div className="text-xs font-semibold text-slate-500">Average attendance</div>
-          <div className="mt-2 text-3xl font-black text-[#0f1e36] tracking-tight">94.6%</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+          <div className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Average attendance</div>
+          <div className="mt-1.5 text-lg sm:text-xl font-bold text-[#0f1e36] tracking-tight">94.6%</div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-          <div className="text-xs font-semibold text-slate-500">Students below 75%</div>
-          <div className="mt-2 text-3xl font-black text-[#0f1e36] tracking-tight">18</div>
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+          <div className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Students below 75%</div>
+          <div className="mt-1.5 text-lg sm:text-xl font-bold text-[#0f1e36] tracking-tight">18</div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-          <div className="text-xs font-semibold text-slate-500">Best class</div>
-          <div className="mt-2 text-2xl font-black text-[#0f1e36] tracking-tight">10-A · 97.8%</div>
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+          <div className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Best class</div>
+          <div className="mt-1.5 text-lg sm:text-xl font-bold text-[#0f1e36] tracking-tight">10-A · 97.8%</div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-          <div className="text-xs font-semibold text-slate-500">Alerts this month</div>
-          <div className="mt-2 text-3xl font-black text-[#0f1e36] tracking-tight">12</div>
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+          <div className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Alerts this month</div>
+          <div className="mt-1.5 text-lg sm:text-xl font-bold text-[#0f1e36] tracking-tight">12</div>
         </div>
       </div>
 
@@ -1450,19 +1443,13 @@ function AttendanceSystem({ embedded = false, initialTab = '' }) {
   return (
     <div className="space-y-6">
       {/* ========================================================
-          TOP HEADER: Breadcrumb + Title + Date Navigator Controls
+          TOP HEADER: Title + Date Navigator Controls
           ======================================================== */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            {headerDetails.breadcrumb}
-          </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-[#0f1e36] tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
             {headerDetails.title}
           </h1>
-          <p className="mt-1 text-xs sm:text-sm font-medium text-slate-500">
-            {headerDetails.subtitle}
-          </p>
         </div>
 
         {/* Date Selector Row */}
@@ -1499,12 +1486,11 @@ function AttendanceSystem({ embedded = false, initialTab = '' }) {
 
           {/* Direct Date Input */}
           <div className="relative">
-            <input
+            <ThemedDatePicker
               ref={dateInputRef}
-              type="date"
               value={selected.date}
               onChange={(e) => setSelected((prev) => ({ ...prev, date: e.target.value }))}
-              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs focus:border-slate-400 focus:outline-none cursor-pointer"
+              className="h-10 min-w-[140px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer"
             />
           </div>
 
@@ -1547,63 +1533,75 @@ function AttendanceSystem({ embedded = false, initialTab = '' }) {
           4 METRIC KPI CARDS (Displayed on Student Attendance tab)
           ======================================================== */}
       {activeTab === 'studentAttendance' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div
+            className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs"
+            style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(239, 246, 255, 0.85) 100%)' }}
+          >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">Total Students</span>
-              <div className="h-9 w-9 rounded-xl bg-[#e2ecf8] text-[#2563eb] flex items-center justify-center">
-                <span className="material-symbols-outlined text-[20px]">groups</span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Total Students</span>
+              <div className="h-9 w-9 rounded-xl bg-blue-50 text-[#2563eb] flex items-center justify-center">
+                <span className="material-symbols-outlined text-[19px]">groups</span>
               </div>
             </div>
-            <div className="mt-3 text-3xl font-black text-[#0f1e36] tracking-tight">
+            <div className="mt-2 text-lg sm:text-xl font-bold text-[#0f1e36] tracking-tight">
               1,245
             </div>
-            <div className="mt-1 text-xs text-slate-400 font-medium">
+            <div className="mt-1 text-[11px] text-slate-500 font-medium">
               All 12 grades
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
+          <div
+            className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs"
+            style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(236, 253, 245, 0.85) 100%)' }}
+          >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">Present Count</span>
-              <div className="h-9 w-9 rounded-xl bg-[#dcfce7] text-[#16a34a] flex items-center justify-center">
-                <span className="material-symbols-outlined text-[20px]">how_to_reg</span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Present Count</span>
+              <div className="h-9 w-9 rounded-xl bg-emerald-50 text-[#16a34a] flex items-center justify-center">
+                <span className="material-symbols-outlined text-[19px]">how_to_reg</span>
               </div>
             </div>
-            <div className="mt-3 text-3xl font-black text-[#0f1e36] tracking-tight">
+            <div className="mt-2 text-lg sm:text-xl font-bold text-[#0f1e36] tracking-tight">
               1,178
             </div>
-            <div className="mt-1 text-xs text-slate-400 font-medium">
+            <div className="mt-1 text-[11px] text-slate-500 font-medium">
               94.6% today's rate
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
+          <div
+            className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs"
+            style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(255, 241, 242, 0.85) 100%)' }}
+          >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">Absent Count</span>
-              <div className="h-9 w-9 rounded-xl bg-[#fee2e2] text-[#dc2626] flex items-center justify-center">
-                <span className="material-symbols-outlined text-[20px]">person_remove</span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Absent Count</span>
+              <div className="h-9 w-9 rounded-xl bg-rose-50 text-[#dc2626] flex items-center justify-center">
+                <span className="material-symbols-outlined text-[19px]">person_remove</span>
               </div>
             </div>
-            <div className="mt-3 text-3xl font-black text-[#0f1e36] tracking-tight">
+            <div className="mt-2 text-lg sm:text-xl font-bold text-[#0f1e36] tracking-tight">
               67
             </div>
-            <div className="mt-1 text-xs text-slate-400 font-medium">
+            <div className="mt-1 text-[11px] text-slate-500 font-medium">
               SMS alert sent to parents
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
+          <div
+            className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs"
+            style={{ background: 'linear-gradient(135deg, #ffffff 55%, rgba(255, 251, 235, 0.85) 100%)' }}
+          >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">Late / Half-day</span>
-              <div className="h-9 w-9 rounded-xl bg-[#fef3c7] text-[#d97706] flex items-center justify-center">
-                <span className="material-symbols-outlined text-[20px]">schedule</span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Late / Half-day</span>
+              <div className="h-9 w-9 rounded-xl bg-amber-50 text-[#d97706] flex items-center justify-center">
+                <span className="material-symbols-outlined text-[19px]">schedule</span>
               </div>
             </div>
-            <div className="mt-3 text-3xl font-black text-[#0f1e36] tracking-tight">
+            <div className="mt-2 text-lg sm:text-xl font-bold text-[#0f1e36] tracking-tight">
               12
             </div>
-            <div className="mt-1 text-xs text-slate-400 font-medium">
+            <div className="mt-1 text-[11px] text-slate-500 font-medium">
               Recorded at gate entry
             </div>
           </div>

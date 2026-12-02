@@ -3,6 +3,7 @@ import { getUser } from '../../Api/auth'
 import { promoteClass } from '../../Api/promotions'
 import { getAllStudents } from '../../Api/students'
 import { CLASS_OPTIONS, normalizeSchoolClass } from '../../constants/schoolOptions'
+import ThemedSelect from '../../Components/ThemedSelect'
 
 const getDefaultPromotedBy = () => {
   const user = getUser()
@@ -62,6 +63,7 @@ function ClassPromotion() {
   // Modal, Submitting & Status States
   const [showConfirmModal, setShowConfirmModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [showRulesModal, setShowRulesModal] = useState(false)
   const [error, setError] = useState('')
   const [successData, setSuccessData] = useState(null)
 
@@ -178,6 +180,23 @@ function ClassPromotion() {
   const totalPages = Math.ceil(displayedStudents.length / itemsPerPage) || 1
   const paginatedStudents = displayedStudents.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
 
+  const fromClassOptions = useMemo(
+    () => [
+      { value: '', label: 'Select Source Class' },
+      ...CLASS_OPTIONS.map((c) => ({ value: c, label: `Class ${c}` })),
+    ],
+    []
+  )
+
+  const targetClassOptions = useMemo(
+    () => [
+      { value: '', label: 'Select Destination Class' },
+      ...CLASS_OPTIONS.map((c) => ({ value: c, label: `Class ${c} (Upcoming Session)` })),
+      { value: 'Passed Out / Alumni', label: 'Passed Out / Inactive Archive' },
+    ],
+    []
+  )
+
   const handleFieldChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
     setError('')
@@ -256,58 +275,51 @@ function ClassPromotion() {
 
   return (
     <div className="space-y-6">
-      {/* 1. BREADCRUMBS & MODULE HEADER */}
+      {/* 1. MODULE HEADER */}
       <div className="flex flex-col space-y-1.5">
-        <nav aria-label="Breadcrumb" className="flex items-center space-x-2 text-xs font-semibold text-sky-700 tracking-wide uppercase mb-0.5">
-          <span>SPS</span>
-          <span className="text-slate-300">/</span>
-          <span>STUDENT MANAGEMENT</span>
-          <span className="text-slate-300">/</span>
-          <span className="text-slate-500 font-bold">CLASS PROMOTION</span>
-        </nav>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-1 gap-2">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Class Promotion</h1>
-            <p className="text-xs sm:text-sm text-slate-500 font-normal mt-1 max-w-3xl leading-relaxed">
-              Promote an entire class to next academic session with server-side validation and automated student roll re-indexing.
-            </p>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Class Promotion</h1>
           </div>
-          <div className="flex items-center space-x-2 self-start sm:self-center">
-            <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 shadow-2xs">
-              <svg className="w-3.5 h-3.5 text-emerald-500 mr-1.5" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 1.944A11.954 11.954 0 012.166 5C2.056 5.649 2 6.319 2 7c0 5.225 3.34 9.67 8 11.317C14.66 16.67 18 12.225 18 7c0-.682-.057-1.35-.166-2.001A11.954 11.954 0 0110 1.944zM11 14a1 1 0 11-2 0 1 1 0 012 0zm0-7a1 1 0 10-2 0v3a1 1 0 102 0V7z" clipRule="evenodd" />
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+            <button
+              type="button"
+              onClick={() => setShowRulesModal(true)}
+              className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 shadow-2xs transition cursor-pointer"
+            >
+              <svg className="w-3.5 h-3.5 text-amber-600 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
-              Strict Validation On
-            </span>
+              Promotion Rules
+            </button>
           </div>
         </div>
       </div>
 
       {/* 2. TOP 4 SLEEK KPI METRIC CARDS */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-purpose="metrics-summary-bar">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5" data-purpose="metrics-summary-bar">
         {/* Metric 1: Eligible */}
         <div
-          className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between hover:shadow-md transition-all hover:-translate-y-0.5 duration-200"
+          className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between"
           style={{
-            background: 'linear-gradient(135deg, rgb(255, 255, 255) 60%, rgba(16, 185, 129, 0.06) 100%)',
-            boxShadow: 'rgba(16, 185, 129, 0.12) 0px 10px 25px -5px, rgba(16, 185, 129, 0.06) 0px 8px 10px -6px',
+            background: 'linear-gradient(135deg, #ffffff 55%, rgba(236, 253, 245, 0.9) 100%)',
           }}
         >
           <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Eligible for Promotion</p>
-            <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+            <p className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">Eligible for Promotion</p>
+            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-1">
               {formData.from_class ? eligibleCount : (totalCohortCount || 142)}{' '}
-              <span className="text-xs font-normal text-slate-400">Students</span>
+              <span className="text-xs font-medium text-slate-400">Students</span>
             </p>
-            <div className="flex items-center space-x-1.5 text-xs text-emerald-600 font-semibold mt-1">
+            <div className="flex items-center space-x-1.5 text-[11px] text-emerald-700 font-medium mt-1">
               <svg className="w-3.5 h-3.5 text-emerald-500" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
               </svg>
               <span>Result Verified</span>
             </div>
           </div>
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shadow-xs">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
@@ -315,30 +327,29 @@ function ClassPromotion() {
 
         {/* Metric 2: Sessions */}
         <div
-          className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between hover:shadow-md transition-all hover:-translate-y-0.5 duration-200"
+          className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between"
           style={{
-            background: 'linear-gradient(135deg, rgb(255, 255, 255) 60%, rgba(37, 99, 235, 0.06) 100%)',
-            boxShadow: 'rgba(37, 99, 235, 0.12) 0px 10px 25px -5px, rgba(37, 99, 235, 0.06) 0px 8px 10px -6px',
+            background: 'linear-gradient(135deg, #ffffff 55%, rgba(239, 246, 255, 0.9) 100%)',
           }}
         >
-          <div className="flex-1">
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Promoted Sessions</p>
-            <div className="flex items-center space-x-2 mt-1">
-              <span className="text-xl font-extrabold font-mono text-slate-700">{currentSession || '2025–26'}</span>
-              <svg className="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex-1 min-w-0">
+            <p className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">Promoted Sessions</p>
+            <div className="flex items-center space-x-1.5 mt-1">
+              <span className="text-base sm:text-lg font-bold font-mono text-slate-800">{currentSession || '2025–26'}</span>
+              <svg className="w-3.5 h-3.5 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
               </svg>
-              <span className="text-xl font-extrabold font-mono text-blue-600">{newSession || '2026–27'}</span>
+              <span className="text-base sm:text-lg font-bold font-mono text-blue-600">{newSession || '2026–27'}</span>
             </div>
-            <div className="flex items-center space-x-1.5 text-xs text-blue-600 font-semibold mt-1">
-              <svg className="w-3.5 h-3.5 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+            <div className="flex items-center space-x-1.5 text-[11px] text-blue-700 font-medium mt-1">
+              <svg className="w-3.5 h-3.5 text-blue-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
               </svg>
               <span>Session Transition Ready</span>
             </div>
           </div>
-          <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg flex-shrink-0 shadow-xs">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
           </div>
@@ -346,27 +357,26 @@ function ClassPromotion() {
 
         {/* Metric 3: Pending Clearance */}
         <div
-          className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between hover:shadow-md transition-all hover:-translate-y-0.5 duration-200"
+          className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between"
           style={{
-            background: 'linear-gradient(135deg, rgb(255, 255, 255) 60%, rgba(245, 158, 11, 0.07) 100%)',
-            boxShadow: 'rgba(245, 158, 11, 0.14) 0px 10px 25px -5px, rgba(245, 158, 11, 0.06) 0px 8px 10px -6px',
+            background: 'linear-gradient(135deg, #ffffff 55%, rgba(254, 243, 199, 0.7) 100%)',
           }}
         >
           <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Pending Clearance</p>
-            <p className="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">
+            <p className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">Pending Clearance</p>
+            <p className="text-lg sm:text-xl font-bold text-amber-600 mt-1">
               {formData.from_class ? holdCount : 4}{' '}
-              <span className="text-xs font-normal text-slate-400">Students</span>
+              <span className="text-xs font-medium text-slate-400">Students</span>
             </p>
-            <div className="flex items-center space-x-1.5 text-xs text-amber-600 font-semibold mt-1">
+            <div className="flex items-center space-x-1.5 text-[11px] text-amber-700 font-medium mt-1">
               <svg className="w-3.5 h-3.5 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
               </svg>
               <span>Fee / Result hold</span>
             </div>
           </div>
-          <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shadow-xs">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
             </svg>
           </div>
@@ -374,16 +384,15 @@ function ClassPromotion() {
 
         {/* Metric 4: Graduation & Exit */}
         <div
-          className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between hover:shadow-md transition-all hover:-translate-y-0.5 duration-200"
+          className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between"
           style={{
-            background: 'linear-gradient(135deg, rgb(255, 255, 255) 60%, rgba(139, 92, 246, 0.07) 100%)',
-            boxShadow: 'rgba(139, 92, 246, 0.14) 0px 10px 25px -5px, rgba(139, 92, 246, 0.06) 0px 8px 10px -6px',
+            background: 'linear-gradient(135deg, #ffffff 55%, rgba(243, 232, 255, 0.75) 100%)',
           }}
         >
           <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Graduation / Exit</p>
-            <p className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Class 12th</p>
-            <div className="flex items-center space-x-1.5 text-xs text-slate-500 font-semibold mt-1">
+            <p className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">Graduation / Exit</p>
+            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-1">Class 12th</p>
+            <div className="flex items-center space-x-1.5 text-[11px] text-purple-700 font-medium mt-1">
               <svg className="w-3.5 h-3.5 text-purple-500" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M4 3a2 2 0 100 4h12a2 2 0 100-4H4z" />
                 <path fillRule="evenodd" d="M3 8h14v7a2 2 0 01-2 2H5a2 2 0 01-2-2V8zm5 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" clipRule="evenodd" />
@@ -391,47 +400,10 @@ function ClassPromotion() {
               <span>Auto-Archive Enabled</span>
             </div>
           </div>
-          <div className="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg shadow-xs">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center shrink-0">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222" />
             </svg>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. PROMOTION RULES & GUIDELINES BANNER */}
-      <section className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-5 shadow-xs" data-purpose="rules-guidelines-banner">
-        <div className="flex items-start space-x-3.5">
-          <div className="p-2 bg-amber-100 rounded-xl text-amber-800 text-lg flex-shrink-0 mt-0.5">
-            <svg className="w-5 h-5 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          </div>
-          <div className="flex-1 space-y-2">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-              <h2 className="text-base font-extrabold text-amber-950">Promotion Rules &amp; Guidelines</h2>
-              <span className="self-start text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-                Mandatory System Compliance
-              </span>
-            </div>
-            <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-amber-900/90 font-medium pt-1">
-              <li className="flex items-start space-x-2">
-                <span className="text-amber-600 mt-0.5 font-bold">•</span>
-                <span>Annual result must be published and verified before executing promotion.</span>
-              </li>
-              <li className="flex items-start space-x-2">
-                <span className="text-amber-600 mt-0.5 font-bold">•</span>
-                <span>Target class requires unique class + section + roll number allocation for active students.</span>
-              </li>
-              <li className="flex items-start space-x-2">
-                <span className="text-amber-600 mt-0.5 font-bold">•</span>
-                <span>Class 12 students are marked passed-out/inactive; they are not promoted to higher classes.</span>
-              </li>
-              <li className="flex items-start space-x-2">
-                <span className="text-amber-600 mt-0.5 font-bold">•</span>
-                <span>Student fee dues and transfer certificates will carry forward automatically to the new session.</span>
-              </li>
-            </ul>
           </div>
         </div>
       </section>
@@ -467,9 +439,9 @@ function ClassPromotion() {
       )}
 
       {/* 4. PROMOTION SETUP & SESSION MAPPING CARD */}
-      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden" data-purpose="promotion-configuration-card">
+      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs" data-purpose="promotion-configuration-card">
         {/* Form Header with Steps Indicator */}
-        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 rounded-t-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center space-x-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -478,7 +450,6 @@ function ClassPromotion() {
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-800">Promotion Setup &amp; Session Mapping</h2>
-              <p className="text-xs text-slate-500">Configure target cohort and enforce roll assignment logic</p>
             </div>
           </div>
           <span className="inline-flex items-center self-start sm:self-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
@@ -487,75 +458,61 @@ function ClassPromotion() {
         </div>
 
         <form onSubmit={handleOpenConfirm} className="p-6 space-y-6">
-          {/* 2-Column Responsive Form Fields */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Single Aligned Responsive Row for Mapping & Sessions */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-start">
             {/* Field 1: From Class */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-bold text-slate-700 tracking-wide uppercase" htmlFor="from-class">
+            <div className="lg:col-span-2">
+              <div className="h-6 flex items-center justify-between gap-1.5 mb-1.5">
+                <label className="text-[11px] font-bold text-slate-700 tracking-wide uppercase whitespace-nowrap" htmlFor="from-class">
                   From Class <span className="text-rose-500">*</span>
                 </label>
                 {formData.from_class && (
-                  <span className="text-[11px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
-                    {cohortStudents.length} Registered Students
+                  <span className="text-[10px] font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 whitespace-nowrap">
+                    {cohortStudents.length} Students
                   </span>
                 )}
               </div>
-              <div className="relative">
-                <select
-                  id="from-class"
-                  value={formData.from_class}
-                  onChange={(e) => handleFieldChange('from_class', e.target.value)}
-                  required
-                  className="w-full text-sm font-medium text-slate-800 bg-white border border-slate-300 rounded-xl py-2.5 pl-3.5 pr-10 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer"
-                >
-                  <option value="">Select Source Class</option>
-                  {CLASS_OPTIONS.map((c) => (
-                    <option key={c} value={c}>
-                      Class {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <p className="text-[11px] text-slate-400 mt-1.5">Source cohort containing validated annual academic results.</p>
+              <ThemedSelect
+                value={formData.from_class}
+                onChange={(val) => handleFieldChange('from_class', val)}
+                options={fromClassOptions}
+                placeholder="Select Source Class"
+                className="w-full h-[42px] px-3 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-300 rounded-xl flex items-center justify-between gap-2 hover:border-slate-400 transition-all cursor-pointer"
+                menuClassName="min-w-[200px]"
+              />
+              <p className="text-[11px] text-slate-400 mt-1.5 leading-snug">Source cohort with annual results.</p>
             </div>
 
             {/* Field 2: Target Class & Section */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-bold text-slate-700 tracking-wide uppercase" htmlFor="target-class">
+            <div className="lg:col-span-3">
+              <div className="h-6 flex items-center justify-between gap-1.5 mb-1.5">
+                <label className="text-[11px] font-bold text-slate-700 tracking-wide uppercase whitespace-nowrap" htmlFor="target-class">
                   Target Class &amp; Section <span className="text-rose-500">*</span>
                 </label>
-                <span className="text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
-                  Capacity: 45 seats
+                <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100 whitespace-nowrap">
+                  45 seats
                 </span>
               </div>
-              <div className="relative">
-                <select
-                  id="target-class"
-                  value={formData.target_class}
-                  onChange={(e) => handleFieldChange('target_class', e.target.value)}
-                  className="w-full text-sm font-medium text-slate-800 bg-white border border-slate-300 rounded-xl py-2.5 pl-3.5 pr-10 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer"
-                >
-                  <option value="">Select Destination Class</option>
-                  {CLASS_OPTIONS.map((c) => (
-                    <option key={c} value={c}>
-                      Class {c} (Upcoming Session)
-                    </option>
-                  ))}
-                  <option value="Passed Out / Alumni">Passed Out / Inactive Archive</option>
-                </select>
-              </div>
-              <p className="text-[11px] text-slate-400 mt-1.5">Destination classroom profile in the upcoming academic calendar.</p>
+              <ThemedSelect
+                value={formData.target_class}
+                onChange={(val) => handleFieldChange('target_class', val)}
+                options={targetClassOptions}
+                placeholder="Select Destination Class"
+                className="w-full h-[42px] px-3 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-300 rounded-xl flex items-center justify-between gap-2 hover:border-slate-400 transition-all cursor-pointer"
+                menuClassName="min-w-[240px]"
+              />
+              <p className="text-[11px] text-slate-400 mt-1.5 leading-snug">Destination class in next session.</p>
             </div>
 
             {/* Field 3: Promoted By (Admin Email) */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 tracking-wide uppercase mb-1.5" htmlFor="promoted-by">
-                Promoted By
-              </label>
+            <div className="lg:col-span-3">
+              <div className="h-6 flex items-center justify-between gap-1.5 mb-1.5">
+                <label className="text-[11px] font-bold text-slate-700 tracking-wide uppercase whitespace-nowrap" htmlFor="promoted-by">
+                  Promoted By
+                </label>
+              </div>
               <div className="relative flex items-center">
-                <span className="absolute left-3.5 text-slate-400">
+                <span className="absolute left-3 text-slate-400 pointer-events-none">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
@@ -565,56 +522,58 @@ function ClassPromotion() {
                   type="email"
                   value={formData.promoted_by}
                   onChange={(e) => handleFieldChange('promoted_by', e.target.value)}
-                  className="w-full text-sm font-medium text-slate-800 bg-slate-50 border border-slate-300 rounded-xl py-2.5 pl-10 pr-24 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
+                  className="w-full h-[42px] text-xs sm:text-sm font-medium text-slate-800 bg-slate-50 border border-slate-300 rounded-xl pl-9 pr-16 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
                   placeholder="admin@school.com"
                 />
-                <span className="absolute right-2.5 text-[10px] font-bold uppercase bg-slate-200 text-slate-700 px-2 py-1 rounded">
+                <span className="absolute right-2 text-[10px] font-bold uppercase bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">
                   Admin
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1.5">Auto-filled from logged-in admin, editable for audit log compliance.</p>
+              <p className="text-[11px] text-slate-400 mt-1.5 leading-snug">Auto-filled admin email for audit log.</p>
             </div>
 
-            {/* Field 4: Current & Target Sessions Split Row */}
-            <div className="grid grid-cols-2 gap-3">
-              {/* Current Session */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 tracking-wide uppercase mb-1.5" htmlFor="current-session">
+            {/* Field 4: Current Session */}
+            <div className="lg:col-span-2">
+              <div className="h-6 flex items-center justify-between gap-1.5 mb-1.5">
+                <label className="text-[11px] font-bold text-slate-700 tracking-wide uppercase whitespace-nowrap" htmlFor="current-session">
                   Current Session *
                 </label>
-                <input
-                  id="current-session"
-                  type="text"
-                  value={formData.current_session}
-                  onChange={(e) => handleFieldChange('current_session', sanitizeSessionValue(e.target.value))}
-                  inputMode="numeric"
-                  pattern="[0-9-]*"
-                  placeholder="2025-26"
-                  required
-                  className="w-full text-sm font-semibold text-slate-600 bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-3.5 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
-                />
               </div>
-              {/* New Session Target */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 tracking-wide uppercase mb-1.5" htmlFor="new-session">
+              <input
+                id="current-session"
+                type="text"
+                value={formData.current_session}
+                onChange={(e) => handleFieldChange('current_session', sanitizeSessionValue(e.target.value))}
+                inputMode="numeric"
+                pattern="[0-9-]*"
+                placeholder="2025-26"
+                required
+                className="w-full h-[42px] text-xs sm:text-sm font-semibold text-slate-600 bg-slate-50 border border-slate-300 rounded-xl px-3 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
+              />
+            </div>
+
+            {/* Field 5: New Session Target */}
+            <div className="lg:col-span-2">
+              <div className="h-6 flex items-center justify-between gap-1.5 mb-1.5">
+                <label className="text-[11px] font-bold text-slate-700 tracking-wide uppercase whitespace-nowrap" htmlFor="new-session">
                   New Session *
                 </label>
-                <div className="relative">
-                  <input
-                    id="new-session"
-                    type="text"
-                    value={formData.new_session}
-                    onChange={(e) => handleFieldChange('new_session', sanitizeSessionValue(e.target.value))}
-                    inputMode="numeric"
-                    pattern="[0-9-]*"
-                    placeholder="2026-27"
-                    required
-                    className="w-full text-sm font-bold text-blue-700 bg-blue-50/50 border border-blue-200 rounded-xl py-2.5 px-3.5 pr-14 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
-                  />
-                  <span className="absolute right-2 top-2.5 text-[9px] font-bold text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded">
-                    Active
-                  </span>
-                </div>
+              </div>
+              <div className="relative flex items-center">
+                <input
+                  id="new-session"
+                  type="text"
+                  value={formData.new_session}
+                  onChange={(e) => handleFieldChange('new_session', sanitizeSessionValue(e.target.value))}
+                  inputMode="numeric"
+                  pattern="[0-9-]*"
+                  placeholder="2026-27"
+                  required
+                  className="w-full h-[42px] text-xs sm:text-sm font-bold text-blue-700 bg-blue-50/50 border border-blue-200 rounded-xl px-3 pr-14 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
+                />
+                <span className="absolute right-2 text-[9px] font-bold text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded">
+                  Active
+                </span>
               </div>
             </div>
           </div>
@@ -654,13 +613,7 @@ function ClassPromotion() {
           </div>
 
           {/* Form Action Footer */}
-          <div className="pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center space-x-2 text-xs text-slate-500 font-medium">
-              <svg className="w-4 h-4 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-              </svg>
-              <span>Server validation check: All {eligibleCount || cohortStudents.length || 42} student mark sheets published and verified.</span>
-            </div>
+          <div className="pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-end gap-4">
             <div className="flex items-center space-x-3 w-full sm:w-auto">
               <button
                 type="button"
@@ -749,8 +702,8 @@ function ClassPromotion() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
-                <th className="py-3.5 px-4 w-12 text-center">
+              <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] text-slate-500 uppercase tracking-wider font-bold">
+                <th className="py-3.5 pl-6 pr-2 w-12 text-center">
                   <input
                     type="checkbox"
                     checked={displayedStudents.length > 0 && selectedStudentIds.size === displayedStudents.length}
@@ -758,12 +711,12 @@ function ClassPromotion() {
                     className="h-3.5 w-3.5 text-blue-600 focus:ring-blue-500 border-slate-300 rounded cursor-pointer"
                   />
                 </th>
-                <th className="py-3.5 px-4">Student Details</th>
-                <th className="py-3.5 px-4">Current Roll &amp; Class</th>
-                <th className="py-3.5 px-4">Annual Result</th>
-                <th className="py-3.5 px-4">Target Class</th>
-                <th className="py-3.5 px-4">Fee Clearance</th>
-                <th className="py-3.5 px-4 text-right">Status</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Student Details</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Current Roll &amp; Class</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Annual Result</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Target Class</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Fee Clearance</th>
+                <th className="py-3.5 pl-4 pr-6 whitespace-nowrap">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
@@ -801,7 +754,7 @@ function ClassPromotion() {
                       key={s.computedId}
                       className={`hover:bg-slate-50/60 transition-colors ${!s.isEligible ? 'bg-amber-50/20' : ''}`}
                     >
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3.5 pl-6 pr-2 text-center">
                         <input
                           type="checkbox"
                           checked={isChecked}
@@ -811,50 +764,50 @@ function ClassPromotion() {
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="flex items-center space-x-3">
-                          <div className={`w-8 h-8 rounded-full font-bold flex items-center justify-center text-xs ${
+                          <div className={`w-8 h-8 shrink-0 rounded-full font-bold flex items-center justify-center text-xs ${
                             s.isEligible ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-800'
                           }`}>
                             {initials}
                           </div>
-                          <div>
-                            <span className="font-bold text-slate-900 block">{name}</span>
-                            <span className="text-[11px] text-slate-400 font-mono">{admNo}</span>
+                          <div className="min-w-0">
+                            <span className="font-bold text-slate-900 block truncate">{name}</span>
+                            <span className="text-[11px] text-slate-400 font-mono block">{admNo}</span>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4">
-                        <span className="font-semibold text-slate-800">Roll #{String(s.computedRoll).padStart(2, '0')}</span>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="font-semibold text-slate-800 block">Roll #{String(s.computedRoll).padStart(2, '0')}</span>
                         <span className="text-slate-400 block text-[11px]">Class {currentClassDisplay}</span>
                       </td>
-                      <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
                           <svg className="w-3 h-3 text-emerald-600 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
                           </svg>
                           Passed - {s.academicScore}%
                         </span>
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         {s.isEligible ? (
                           <>
-                            <span className="font-bold text-blue-700">Class {targetClassDisplay}</span>
+                            <span className="font-bold text-blue-700 block">Class {targetClassDisplay}</span>
                             <span className="text-slate-400 block text-[11px]">Roll #{String(s.targetRoll).padStart(2, '0')} (Auto)</span>
                           </>
                         ) : (
                           <>
-                            <span className="font-semibold text-slate-500 italic">Hold Mapping</span>
+                            <span className="font-semibold text-slate-500 italic block">Hold Mapping</span>
                             <span className="text-slate-400 block text-[11px]">Unassigned</span>
                           </>
                         )}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         {!s.isFeeHold ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5" />
                             Dues Cleared
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
                             <svg className="w-2.5 h-2.5 text-amber-700 mr-1" fill="currentColor" viewBox="0 0 20 20">
                               <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
                             </svg>
@@ -862,13 +815,15 @@ function ClassPromotion() {
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 pl-4 pr-6 whitespace-nowrap">
                         {s.isEligible ? (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                          <span className="inline-flex items-center justify-center min-w-[164px] px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-600 mr-1.5" />
                             Ready for Next Session
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                          <span className="inline-flex items-center justify-center min-w-[164px] px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5" />
                             Awaiting Fee Clearance
                           </span>
                         )}
@@ -1019,6 +974,73 @@ function ClassPromotion() {
                     <span>Confirm Promotion</span>
                   </>
                 )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PROMOTION RULES & GUIDELINES CENTER MODAL */}
+      {showRulesModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowRulesModal(false)
+          }}
+        >
+          <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex items-center space-x-3">
+                <div className="p-2.5 bg-amber-100 rounded-xl text-amber-800 flex-shrink-0">
+                  <svg className="w-5 h-5 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900">Promotion Rules &amp; Guidelines</h3>
+                  <span className="inline-block mt-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                    Mandatory System Compliance
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRulesModal(false)}
+                className="text-slate-400 hover:text-slate-600 font-bold p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="rounded-xl bg-amber-50/70 border border-amber-200/80 p-4">
+              <ul className="space-y-3 text-xs sm:text-[13px] text-amber-950 font-medium leading-relaxed">
+                <li className="flex items-start space-x-2.5">
+                  <span className="text-amber-600 mt-0.5 font-bold">•</span>
+                  <span>Annual result must be published and verified before executing promotion.</span>
+                </li>
+                <li className="flex items-start space-x-2.5">
+                  <span className="text-amber-600 mt-0.5 font-bold">•</span>
+                  <span>Target class requires unique class + section + roll number allocation for active students.</span>
+                </li>
+                <li className="flex items-start space-x-2.5">
+                  <span className="text-amber-600 mt-0.5 font-bold">•</span>
+                  <span>Class 12 students are marked passed-out/inactive; they are not promoted to higher classes.</span>
+                </li>
+                <li className="flex items-start space-x-2.5">
+                  <span className="text-amber-600 mt-0.5 font-bold">•</span>
+                  <span>Student fee dues and transfer certificates will carry forward automatically to the new session.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="flex justify-end pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowRulesModal(false)}
+                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+              >
+                Got It
               </button>
             </div>
           </div>

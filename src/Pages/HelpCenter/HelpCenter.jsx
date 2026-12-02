@@ -54,7 +54,7 @@ export default function HelpCenter() {
             <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
             Official Documentation & User Manual
           </div>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
             Star Public School ERP Help Center
           </h1>
           <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
@@ -212,7 +212,7 @@ export default function HelpCenter() {
                     Route: <code className="text-slate-700 bg-slate-100 px-1 py-0.5 rounded">{activeModule.route}</code>
                   </span>
                 </div>
-                <h2 className="text-2xl font-extrabold text-[#0f1e36]">
+                <h2 className="text-lg sm:text-xl font-bold text-[#0f1e36]">
                   {activeModule.title}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">

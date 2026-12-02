@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { saveTimetableSettings } from '../../../Api/timetable';
+import ThemedDatePicker from '../../../Components/ThemedDatePicker';
+import ThemedSelect from '../../../Components/ThemedSelect';
 
 export default function PeriodTimingSetupTab({
   settings,
@@ -219,11 +221,10 @@ export default function PeriodTimingSetupTab({
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Effective Date</label>
-              <input
-                type="date"
+              <ThemedDatePicker
                 value={formSettings.effective_date}
                 onChange={(e) => setFormSettings((prev) => ({ ...prev, effective_date: e.target.value }))}
-                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-hidden"
+                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800"
               />
             </div>
 
@@ -407,18 +408,22 @@ export default function PeriodTimingSetupTab({
                     />
                   </td>
                   <td className="py-3 px-3">
-                    <select
-                      value={period.type}
-                      onChange={(e) => handlePeriodChange(index, 'type', e.target.value)}
-                      className="h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-                    >
-                      <option value="regular">Regular Teaching</option>
-                      <option value="lunch">Lunch Recess</option>
-                      <option value="break">Short Break</option>
-                      <option value="assembly">Assembly</option>
-                      <option value="zero_period">Zero Period</option>
-                      <option value="activity">Sports / Activity</option>
-                    </select>
+                    <div className="w-40">
+                      <ThemedSelect
+                        portal
+                        value={period.type}
+                        onChange={(val) => handlePeriodChange(index, 'type', val)}
+                        options={[
+                          { value: 'regular', label: 'Regular Teaching' },
+                          { value: 'lunch', label: 'Lunch Recess' },
+                          { value: 'break', label: 'Short Break' },
+                          { value: 'assembly', label: 'Assembly' },
+                          { value: 'zero_period', label: 'Zero Period' },
+                          { value: 'activity', label: 'Sports / Activity' },
+                        ]}
+                        className="h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-400 transition"
+                      />
+                    </div>
                   </td>
                   <td className="py-3 px-3 text-center">
                     <button

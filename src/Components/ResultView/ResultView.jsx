@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx'
 import { bulkImportClassMarks } from '../../Api/marks'
 import { FORMATTED_CLASS_OPTIONS } from '../../constants/schoolOptions'
 import { getUser } from '../../Api/auth'
+import ThemedSelect from '../ThemedSelect'
 
 const DEFAULT_SUBJECTS_MAP = {
   default: [
@@ -216,7 +217,7 @@ export default function ResultView() {
             <span className="material-symbols-outlined text-sm">upload_file</span>
             <span>Fast-Track Excel Importer</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-[#0f1e36]">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#0f1e36]">
             Star Public School - Fast-Track Excel Marks Import
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -238,44 +239,46 @@ export default function ResultView() {
       {/* Context Filter Bar (Class, Section, Terminal, Year) */}
       <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
         <div className="flex flex-wrap items-center gap-4 text-xs">
-          <div>
+          <div className="min-w-[130px]">
             <label className="block text-[11px] font-bold text-slate-500 mb-1">Select Class:</label>
-            <select
+            <ThemedSelect
+              portal
               value={selectedClass}
-              onChange={(e) => setSelectedClass(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer min-w-[120px]"
-            >
-              {FORMATTED_CLASS_OPTIONS.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedClass(val)}
+              options={FORMATTED_CLASS_OPTIONS}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-300 transition"
+            />
           </div>
 
-          <div>
+          <div className="min-w-[135px]">
             <label className="block text-[11px] font-bold text-slate-500 mb-1">Section:</label>
-            <select
+            <ThemedSelect
+              portal
               value={selectedSection}
-              onChange={(e) => setSelectedSection(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer min-w-[120px]"
-            >
-              <option value="all">All Sections</option>
-              <option value="A">Section A</option>
-              <option value="B">Section B</option>
-            </select>
+              onChange={(val) => setSelectedSection(val)}
+              options={[
+                { value: 'all', label: 'All Sections' },
+                { value: 'A', label: 'Section A' },
+                { value: 'B', label: 'Section B' },
+              ]}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-300 transition"
+            />
           </div>
 
-          <div>
+          <div className="min-w-[220px]">
             <label className="block text-[11px] font-bold text-slate-500 mb-1">Examination Term:</label>
-            <select
+            <ThemedSelect
+              portal
               value={selectedTerminal}
-              onChange={(e) => setSelectedTerminal(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer min-w-[200px]"
-            >
-              <option value="First">First Terminal Examination</option>
-              <option value="Second">Second Terminal Examination</option>
-              <option value="Third">Third Terminal Examination</option>
-              <option value="Annual">Annual Examination</option>
-            </select>
+              onChange={(val) => setSelectedTerminal(val)}
+              options={[
+                { value: 'First', label: 'First Terminal Examination' },
+                { value: 'Second', label: 'Second Terminal Examination' },
+                { value: 'Third', label: 'Third Terminal Examination' },
+                { value: 'Annual', label: 'Annual Examination' },
+              ]}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-300 transition"
+            />
           </div>
 
           <div>
@@ -284,7 +287,7 @@ export default function ResultView() {
               type="text"
               value={academicYear}
               onChange={(e) => setAcademicYear(e.target.value)}
-              className="w-28 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none"
+              className="w-28 h-9 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-800 focus:outline-none"
             />
           </div>
         </div>

@@ -291,21 +291,11 @@ function AllSubjectDetails() {
   return (
     <div className="space-y-6">
       {/* 1. Header & Actions Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-200">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 py-1">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-            <span>SPS</span>
-            <span>/</span>
-            <span className="text-blue-600">ACADEMICS</span>
-            <span>/</span>
-            <span>SUBJECT MANAGEMENT</span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0f1e36]">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Subject & Curriculum Directory
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Configure subjects, syllabus order, and class-wise mappings for Academic Session 2026–27.
-          </p>
         </div>
 
         {/* Action Buttons Matching Theme */}
@@ -358,49 +348,49 @@ function AllSubjectDetails() {
 
       {/* 2. KPI Summary Cards */}
       {!loading && !error && data?.summary && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs flex items-center justify-between">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs flex items-center justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
                 Total Classes
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-[#0f1e36]">
+              <p className="mt-1 text-lg sm:text-xl font-bold text-[#0f1e36]">
                 {data.summary.total_classes}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-400">Classrooms enrolled</p>
             </div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <span className="material-symbols-outlined text-2xl">school</span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <span className="material-symbols-outlined text-[20px]">school</span>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs flex items-center justify-between">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs flex items-center justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
                 Class Mappings
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-[#0f1e36]">
+              <p className="mt-1 text-lg sm:text-xl font-bold text-[#0f1e36]">
                 {data.summary.total_subject_mappings}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-400">Curriculum allocations</p>
             </div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <span className="material-symbols-outlined text-2xl">menu_book</span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <span className="material-symbols-outlined text-[20px]">menu_book</span>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs flex items-center justify-between">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs flex items-center justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
                 Unique Subjects
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-[#0f1e36]">
+              <p className="mt-1 text-lg sm:text-xl font-bold text-[#0f1e36]">
                 {data.summary.total_unique_subjects}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-400">In master catalogue</p>
             </div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <span className="material-symbols-outlined text-2xl">library_books</span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <span className="material-symbols-outlined text-[20px]">library_books</span>
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CLASS_OPTIONS, SECTION_OPTIONS } from '../../../constants/schoolOptions';
+import ThemedSelect from '../../../Components/ThemedSelect';
 
 export default function CopyScheduleModal({
   isOpen,
@@ -118,20 +119,16 @@ export default function CopyScheduleModal({
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                     Source Day
                   </label>
-                  <select
+                  <ThemedSelect
+                    portal
                     value={sourceDay}
-                    onChange={(e) => {
-                      setSourceDay(e.target.value);
-                      setTargetDays((prev) => prev.filter((d) => d !== e.target.value));
+                    onChange={(val) => {
+                      setSourceDay(val);
+                      setTargetDays((prev) => prev.filter((d) => d !== val));
                     }}
-                    className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-                  >
-                    {ALL_DAYS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
+                    options={ALL_DAYS}
+                    className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:border-slate-400 transition"
+                  />
                 </div>
               </div>
 
@@ -169,31 +166,29 @@ export default function CopyScheduleModal({
                   <p className="text-xs font-bold text-slate-700 uppercase tracking-wider">Source Classroom</p>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-500">Class</label>
-                    <select
+                    <ThemedSelect
+                      portal
                       value={sourceClass}
-                      onChange={(e) => setSourceClass(e.target.value)}
-                      className="w-full h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium"
-                    >
-                      {CLASS_OPTIONS.map((c) => (
-                        <option key={c} value={c}>
-                          {['Nursery', 'LKG', 'UKG'].includes(c) ? c : `Class ${c}`}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setSourceClass(val)}
+                      options={CLASS_OPTIONS.map((c) => ({
+                        value: c,
+                        label: ['Nursery', 'LKG', 'UKG'].includes(c) ? c : `Class ${c}`,
+                      }))}
+                      className="w-full h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-400 transition"
+                    />
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-500">Section</label>
-                    <select
+                    <ThemedSelect
+                      portal
                       value={sourceSection}
-                      onChange={(e) => setSourceSection(e.target.value)}
-                      className="w-full h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium"
-                    >
-                      {SECTION_OPTIONS.map((s) => (
-                        <option key={s} value={s}>
-                          Section {s}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setSourceSection(val)}
+                      options={SECTION_OPTIONS.map((s) => ({
+                        value: s,
+                        label: `Section ${s}`,
+                      }))}
+                      className="w-full h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-400 transition"
+                    />
                   </div>
                 </div>
 
@@ -201,31 +196,29 @@ export default function CopyScheduleModal({
                   <p className="text-xs font-bold text-emerald-800 uppercase tracking-wider">Target Classroom</p>
                   <div>
                     <label className="text-[11px] font-semibold text-emerald-700">Class</label>
-                    <select
+                    <ThemedSelect
+                      portal
                       value={targetClass}
-                      onChange={(e) => setTargetClass(e.target.value)}
-                      className="w-full h-9 rounded-lg border border-emerald-300 bg-white px-2.5 text-xs font-medium"
-                    >
-                      {CLASS_OPTIONS.map((c) => (
-                        <option key={c} value={c}>
-                          {['Nursery', 'LKG', 'UKG'].includes(c) ? c : `Class ${c}`}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setTargetClass(val)}
+                      options={CLASS_OPTIONS.map((c) => ({
+                        value: c,
+                        label: ['Nursery', 'LKG', 'UKG'].includes(c) ? c : `Class ${c}`,
+                      }))}
+                      className="w-full h-9 rounded-lg border border-emerald-300 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-emerald-400 transition"
+                    />
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-emerald-700">Section</label>
-                    <select
+                    <ThemedSelect
+                      portal
                       value={targetSection}
-                      onChange={(e) => setTargetSection(e.target.value)}
-                      className="w-full h-9 rounded-lg border border-emerald-300 bg-white px-2.5 text-xs font-medium"
-                    >
-                      {SECTION_OPTIONS.map((s) => (
-                        <option key={s} value={s}>
-                          Section {s}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setTargetSection(val)}
+                      options={SECTION_OPTIONS.map((s) => ({
+                        value: s,
+                        label: `Section ${s}`,
+                      }))}
+                      className="w-full h-9 rounded-lg border border-emerald-300 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-emerald-400 transition"
+                    />
                   </div>
                 </div>
               </div>

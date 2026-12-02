@@ -12,6 +12,7 @@ import {
 } from '../../Api/timetable';
 import { CLASS_OPTIONS, SECTION_OPTIONS } from '../../constants/schoolOptions';
 import SEO from '../../Components/SEO/SEO';
+import ThemedSelect from '../../Components/ThemedSelect';
 import SlotEditorModal from './Modals/SlotEditorModal';
 
 // Existing sub-tabs for complete operational features
@@ -296,45 +297,31 @@ export default function TimetableManagement({ initialTab = null }) {
           - Right: Academic Year Dropdown ("Academic Year: 2026 – 2027 v")
       ========================================================================= */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-1">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0f2444] text-white shadow-xs">
-                      <span className="material-symbols-outlined text-2xl">school</span>
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2.5">
-                        <h1 className="text-lg font-bold text-slate-900 tracking-tight">
-                          Timetable Management
-                        </h1>
-                        <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 border border-emerald-200">
-                          Active
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Create, manage and view class wise timetables, subjects and teacher allocation.
-                      </p>
-                    </div>
+                  <div>
+                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                      Timetable Management
+                    </h1>
                   </div>
 
                       {/* Academic Year Dropdown (top right) */}
                       <div className="flex items-center gap-2 self-start sm:self-center">
-                        <div className="relative inline-flex items-center">
-                          <span className="material-symbols-outlined absolute left-3 text-slate-500 text-sm pointer-events-none">
+                        <div className="relative w-60 sm:w-64">
+                          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 z-10 text-slate-500 text-sm pointer-events-none">
                             calendar_today
                           </span>
-            <select
+                          <ThemedSelect
+                            portal
                             value={academicSession}
-                            onChange={(e) => setAcademicSession(e.target.value)}
-                            className="h-9 pl-9 pr-8 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 hover:bg-slate-50 transition-colors shadow-2xs focus:outline-hidden appearance-none cursor-pointer"
-                          >
-                          <option value="2026-27">Academic Year: 2026 – 2027</option>
-                          <option value="2025-26">Academic Year: 2025 – 2026</option>
-                          <option value="2027-28">Academic Year: 2027 – 2028</option>
-                        </select>
-                        <span className="material-symbols-outlined absolute right-2.5 text-slate-400 text-sm pointer-events-none">
-                          expand_more
-                        </span>
+                            onChange={(val) => setAcademicSession(val)}
+                            options={[
+                              { value: '2026-27', label: 'Academic Year: 2026 – 2027' },
+                              { value: '2025-26', label: 'Academic Year: 2025 – 2026' },
+                              { value: '2027-28', label: 'Academic Year: 2027 – 2028' },
+                            ]}
+                            className="h-9 pl-9 pr-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 hover:bg-slate-50 transition-colors shadow-2xs"
+                          />
+                        </div>
                       </div>
-                  </div>
                 </div>
 
                     {/* =========================================================================
@@ -412,48 +399,54 @@ export default function TimetableManagement({ initialTab = null }) {
                         {/* Class Dropdown */}
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs font-semibold text-slate-500">Class</span>
-                          <select
-                            value={selectedClass}
-                            onChange={(e) => setSelectedClass(e.target.value)}
-                            className="h-8 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 shadow-2xs focus:outline-hidden cursor-pointer"
-                          >
-                            {CLASS_OPTIONS.map((c) => (
-                              <option key={c} value={c}>
-                                {c.toLowerCase().includes('nursery') || c.toLowerCase().includes('lkg') || c.toLowerCase().includes('ukg')
-                                  ? c
-                                  : `Class ${c}`}
-                              </option>
-                            ))}
-                          </select>
+                          <div className="w-28">
+                            <ThemedSelect
+                              portal
+                              value={selectedClass}
+                              onChange={(val) => setSelectedClass(val)}
+                              options={CLASS_OPTIONS.map((c) => ({
+                                value: c,
+                                label:
+                                  c.toLowerCase().includes('nursery') ||
+                                  c.toLowerCase().includes('lkg') ||
+                                  c.toLowerCase().includes('ukg')
+                                    ? c
+                                    : `Class ${c}`,
+                              }))}
+                              className="h-8 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 shadow-2xs hover:border-slate-300 transition"
+                            />
+                          </div>
                         </div>
 
                         {/* Section Dropdown */}
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs font-semibold text-slate-500">Section</span>
-                          <select
-                            value={selectedSection}
-                            onChange={(e) => setSelectedSection(e.target.value)}
-                            className="h-8 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 shadow-2xs focus:outline-hidden cursor-pointer"
-                          >
-                            {SECTION_OPTIONS.map((s) => (
-                              <option key={s} value={s}>
-                                {s}
-                              </option>
-                            ))}
-                          </select>
+                          <div className="w-18">
+                            <ThemedSelect
+                              portal
+                              value={selectedSection}
+                              onChange={(val) => setSelectedSection(val)}
+                              options={SECTION_OPTIONS}
+                              className="h-8 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 shadow-2xs hover:border-slate-300 transition"
+                            />
+                          </div>
                         </div>
 
                         {/* Mode Dropdown */}
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs font-semibold text-slate-500">Mode</span>
-                          <select
-                            value={scheduleMode}
-                            onChange={(e) => setScheduleMode(e.target.value)}
-                            className="h-8 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 shadow-2xs focus:outline-hidden cursor-pointer"
-                          >
-                            <option value="weekly">Weekly</option>
-                            <option value="daily">Daily</option>
-                          </select>
+                          <div className="w-24">
+                            <ThemedSelect
+                              portal
+                              value={scheduleMode}
+                              onChange={(val) => setScheduleMode(val)}
+                              options={[
+                                { value: 'weekly', label: 'Weekly' },
+                                { value: 'daily', label: 'Daily' },
+                              ]}
+                              className="h-8 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 shadow-2xs hover:border-slate-300 transition"
+                            />
+                          </div>
                         </div>
 
                         {/* Export Button */}
@@ -924,8 +917,9 @@ export default function TimetableManagement({ initialTab = null }) {
                       </p>
                     </div>
                     <button
-                      onClick={() => navigate('/examination')}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0f2444] text-white text-xs font-bold shadow-xs hover:bg-slate-800 transition-colors"
+                      type="button"
+                      onClick={() => navigate('/examinations/timetable')}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0f2444] text-white text-xs font-bold shadow-xs hover:bg-slate-800 transition-colors cursor-pointer"
                     >
                       <span>Open Examination Timetable</span>
                       <span className="material-symbols-outlined text-sm">arrow_forward</span>

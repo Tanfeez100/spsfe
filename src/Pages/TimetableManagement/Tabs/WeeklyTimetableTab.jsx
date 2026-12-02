@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { CLASS_OPTIONS, SECTION_OPTIONS } from '../../../constants/schoolOptions';
 import SlotEditorModal from '../Modals/SlotEditorModal';
 import { saveTimetableEntry, deleteTimetableEntry } from '../../../Api/timetable';
+import ThemedSelect from '../../../Components/ThemedSelect';
 
 export default function WeeklyTimetableTab({
   academicSession,
@@ -178,48 +179,52 @@ export default function WeeklyTimetableTab({
               <>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-slate-600">Class:</span>
-                  <select
-                    value={selectedClass}
-                    onChange={(e) => setSelectedClass(e.target.value)}
-                    className="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-                  >
-                    {CLASS_OPTIONS.map((c) => (
-                      <option key={c} value={c}>
-                        {['Nursery', 'LKG', 'UKG'].includes(c) ? c : `Class ${c}`}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="w-32">
+                    <ThemedSelect
+                      portal
+                      value={selectedClass}
+                      onChange={(val) => setSelectedClass(val)}
+                      options={CLASS_OPTIONS.map((c) => ({
+                        value: c,
+                        label: ['Nursery', 'LKG', 'UKG'].includes(c) ? c : `Class ${c}`,
+                      }))}
+                      className="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-400 transition"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-slate-600">Section:</span>
-                  <select
-                    value={selectedSection}
-                    onChange={(e) => setSelectedSection(e.target.value)}
-                    className="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-                  >
-                    {SECTION_OPTIONS.map((s) => (
-                      <option key={s} value={s}>
-                        Section {s}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="w-32">
+                    <ThemedSelect
+                      portal
+                      value={selectedSection}
+                      onChange={(val) => setSelectedSection(val)}
+                      options={SECTION_OPTIONS.map((s) => ({
+                        value: s,
+                        label: `Section ${s}`,
+                      }))}
+                      className="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-400 transition"
+                    />
+                  </div>
                 </div>
               </>
             ) : (
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-slate-600">Select Teacher:</span>
-                <select
-                  value={selectedTeacherId}
-                  onChange={(e) => setSelectedTeacherId(e.target.value)}
-                  className="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 focus:border-blue-600 focus:outline-hidden max-w-xs"
-                >
-                  {teachers.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.fullName || t.name || t.employeeId} ({t.designation || 'Faculty'})
-                    </option>
-                  ))}
-                </select>
+                <div className="w-64 sm:w-72">
+                  <ThemedSelect
+                    portal
+                    value={selectedTeacherId}
+                    onChange={(val) => setSelectedTeacherId(val)}
+                    placeholder="Select Teacher"
+                    options={teachers.map((t) => ({
+                      value: t.id,
+                      label: `${t.fullName || t.name || t.employeeId} (${t.designation || 'Faculty'})`,
+                    }))}
+                    className="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-400 transition"
+                  />
+                </div>
               </div>
             )}
 

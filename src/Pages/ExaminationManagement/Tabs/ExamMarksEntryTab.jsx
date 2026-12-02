@@ -6,6 +6,7 @@ import {
   getExamSubjectsApi,
 } from '../../../Api/examinations'
 import { emitToast, getUser } from '../../../Api/auth'
+import ThemedSelect from '../../../Components/ThemedSelect'
 
 const ALL_CLASSES = ['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12']
 
@@ -193,64 +194,69 @@ export default function ExamMarksEntryTab({ activeExam, exams = [] }) {
           {/* Exam Selector */}
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-slate-600">Exam:</span>
-            <select
-              value={selectedExamId}
-              onChange={(e) => setSelectedExamId(e.target.value)}
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800 focus:outline-none max-w-xs"
-            >
-              {exams.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.name} ({ex.academic_session})
-                </option>
-              ))}
-            </select>
+            <div className="w-56 sm:w-64">
+              <ThemedSelect
+                portal
+                value={selectedExamId}
+                onChange={(val) => setSelectedExamId(val)}
+                placeholder="Select Exam"
+                options={exams.map((ex) => ({
+                  value: ex.id,
+                  label: `${ex.name} (${ex.academic_session})`,
+                }))}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800 hover:border-slate-300 transition"
+              />
+            </div>
           </div>
 
           {/* Class Filter */}
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-slate-600">Class:</span>
-            <select
-              value={selectedClass}
-              onChange={(e) => setSelectedClass(e.target.value)}
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 focus:outline-none"
-            >
-              {ALL_CLASSES.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+            <div className="w-28">
+              <ThemedSelect
+                portal
+                value={selectedClass}
+                onChange={(val) => setSelectedClass(val)}
+                options={ALL_CLASSES}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 transition"
+              />
+            </div>
           </div>
 
           {/* Section Filter */}
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-slate-600">Section:</span>
-            <select
-              value={selectedSection}
-              onChange={(e) => setSelectedSection(e.target.value)}
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 focus:outline-none"
-            >
-              <option value="A">Section A</option>
-              <option value="B">Section B</option>
-            </select>
+            <div className="w-28">
+              <ThemedSelect
+                portal
+                value={selectedSection}
+                onChange={(val) => setSelectedSection(val)}
+                options={[
+                  { value: 'A', label: 'Section A' },
+                  { value: 'B', label: 'Section B' },
+                ]}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 transition"
+              />
+            </div>
           </div>
 
           {/* Subject Filter */}
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-slate-600">Subject:</span>
-            <select
-              value={selectedSubject}
-              onChange={(e) => setSelectedSubject(e.target.value)}
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-blue-700 focus:outline-none"
-            >
-              {availableSubjects.length === 0 ? (
-                <option value="">No subjects configured</option>
-              ) : (
-                availableSubjects.map((s) => (
-                  <option key={s.subject_name} value={s.subject_name}>
-                    {s.subject_name} (Max {s.max_marks || 100})
-                  </option>
-                ))
-              )}
-            </select>
+            <div className="w-48">
+              <ThemedSelect
+                portal
+                disabled={availableSubjects.length === 0}
+                value={selectedSubject}
+                onChange={(val) => setSelectedSubject(val)}
+                placeholder="No subjects configured"
+                options={availableSubjects.map((s) => ({
+                  value: s.subject_name,
+                  label: `${s.subject_name} (Max ${s.max_marks || 100})`,
+                }))}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-blue-700 hover:border-slate-300 transition"
+              />
+            </div>
           </div>
         </div>
 

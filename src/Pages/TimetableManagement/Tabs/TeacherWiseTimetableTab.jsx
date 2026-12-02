@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getTeacherTimetable, getMyTimetable } from '../../../Api/timetable';
 import { getUser } from '../../../Api/auth';
+import ThemedSelect from '../../../Components/ThemedSelect';
 
 export default function TeacherWiseTimetableTab({
   teachers = [],
@@ -91,17 +92,19 @@ export default function TeacherWiseTimetableTab({
             {!isTeacherRole && (
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-slate-600">Faculty:</span>
-                <select
-                  value={selectedTeacherId}
-                  onChange={(e) => setSelectedTeacherId(e.target.value)}
-                  className="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 focus:border-indigo-600 focus:outline-hidden max-w-xs"
-                >
-                  {teachers.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.fullName || t.name || t.employeeId} ({t.designation || 'Teacher'})
-                    </option>
-                  ))}
-                </select>
+                <div className="w-64 sm:w-72">
+                  <ThemedSelect
+                    portal
+                    value={selectedTeacherId}
+                    onChange={(val) => setSelectedTeacherId(val)}
+                    placeholder="Select Faculty"
+                    options={teachers.map((t) => ({
+                      value: t.id,
+                      label: `${t.fullName || t.name || t.employeeId} (${t.designation || 'Teacher'})`,
+                    }))}
+                    className="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-400 transition"
+                  />
+                </div>
               </div>
             )}
 
@@ -130,15 +133,15 @@ export default function TeacherWiseTimetableTab({
       ) : (
         <>
           {/* KPI Workload Summary Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
             
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
                 Weekly Teaching Load
               </span>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl font-black text-slate-900">{stats.totalWeeklyPeriods}</span>
-                <span className="text-xs text-slate-500 font-semibold">/ 30 max</span>
+                <span className="text-lg sm:text-xl font-bold text-slate-900">{stats.totalWeeklyPeriods}</span>
+                <span className="text-xs text-slate-500 font-medium">/ 30 max</span>
               </div>
               <div className="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
                 <div
@@ -148,11 +151,11 @@ export default function TeacherWiseTimetableTab({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
                 Today's Scheduled Periods
               </span>
-              <div className="text-2xl font-black text-emerald-700">
+              <div className="text-lg sm:text-xl font-bold text-emerald-700">
                 {todaySlots.length}
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5">
@@ -160,11 +163,11 @@ export default function TeacherWiseTimetableTab({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
                 First & Last Period Today
               </span>
-              <div className="text-base font-black text-slate-800 mt-1">
+              <div className="text-base sm:text-lg font-bold text-slate-800 mt-0.5">
                 {todaySlots.length > 0 ? (
                   <>Period {timetableData?.today?.firstPeriod} → {timetableData?.today?.lastPeriod}</>
                 ) : (
@@ -176,11 +179,11 @@ export default function TeacherWiseTimetableTab({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
                 Free / Preparation Periods
               </span>
-              <div className="text-2xl font-black text-blue-700">
+              <div className="text-lg sm:text-xl font-bold text-blue-700">
                 {stats.freePeriods}
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5">

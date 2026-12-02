@@ -22,7 +22,13 @@ function PageLoader({ message = 'Loading...', fullScreen = true }) {
     </div>
   )
 
-  if (!fullScreen) return content
+  if (!fullScreen) {
+    return (
+      <div className="w-full flex items-center justify-center py-8">
+        {content}
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-[#f0f7ff] via-[#f8fbff] to-[#e8f4ff] px-4">

@@ -9,6 +9,8 @@ import {
   getExamSubjectsApi,
 } from '../../../Api/examinations'
 import { emitToast } from '../../../Api/auth'
+import ThemedDatePicker from '../../../Components/ThemedDatePicker'
+import ThemedSelect from '../../../Components/ThemedSelect'
 
 const ALL_CLASSES = ['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12']
 
@@ -236,17 +238,19 @@ export default function ExamTimetableTab({ activeExam, exams = [] }) {
           {/* Exam Selector */}
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-slate-600">Exam:</span>
-            <select
-              value={selectedExamId}
-              onChange={(e) => setSelectedExamId(e.target.value)}
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800 focus:outline-none max-w-xs"
-            >
-              {exams.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.name} ({ex.academic_session})
-                </option>
-              ))}
-            </select>
+            <div className="w-56 sm:w-64">
+              <ThemedSelect
+                portal
+                value={selectedExamId}
+                onChange={(val) => setSelectedExamId(val)}
+                placeholder="Select Exam"
+                options={exams.map((ex) => ({
+                  value: ex.id,
+                  label: `${ex.name} (${ex.academic_session})`,
+                }))}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800 hover:border-slate-300 transition"
+              />
+            </div>
           </div>
 
           {/* View Mode Toggle */}
@@ -273,30 +277,34 @@ export default function ExamTimetableTab({ activeExam, exams = [] }) {
           {viewMode === 'class' && (
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-slate-600">Class:</span>
-              <select
-                value={selectedClass}
-                onChange={(e) => setSelectedClass(e.target.value)}
-                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 focus:outline-none"
-              >
-                {ALL_CLASSES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+              <div className="w-28">
+                <ThemedSelect
+                  portal
+                  value={selectedClass}
+                  onChange={(val) => setSelectedClass(val)}
+                  options={ALL_CLASSES}
+                  className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 transition"
+                />
+              </div>
             </div>
           )}
 
           {/* Section Filter */}
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-slate-600">Section:</span>
-            <select
-              value={selectedSection}
-              onChange={(e) => setSelectedSection(e.target.value)}
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 focus:outline-none"
-            >
-              <option value="All">All Sections</option>
-              <option value="A">Section A</option>
-              <option value="B">Section B</option>
-            </select>
+            <div className="w-32">
+              <ThemedSelect
+                portal
+                value={selectedSection}
+                onChange={(val) => setSelectedSection(val)}
+                options={[
+                  { value: 'All', label: 'All Sections' },
+                  { value: 'A', label: 'Section A' },
+                  { value: 'B', label: 'Section B' },
+                ]}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 transition"
+              />
+            </div>
           </div>
         </div>
 
@@ -601,28 +609,28 @@ export default function ExamTimetableTab({ activeExam, exams = [] }) {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">Class</label>
-                  <select
+                  <ThemedSelect
+                    portal
                     value={slotData.class_name}
-                    onChange={(e) => setSlotData({ ...slotData, class_name: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none"
-                  >
-                    {ALL_CLASSES.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setSlotData({ ...slotData, class_name: val })}
+                    options={ALL_CLASSES}
+                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+                  />
                 </div>
 
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">Section</label>
-                  <select
+                  <ThemedSelect
+                    portal
                     value={slotData.section}
-                    onChange={(e) => setSlotData({ ...slotData, section: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none"
-                  >
-                    <option value="All">All Sections</option>
-                    <option value="A">Section A</option>
-                    <option value="B">Section B</option>
-                  </select>
+                    onChange={(val) => setSlotData({ ...slotData, section: val })}
+                    options={[
+                      { value: 'All', label: 'All Sections' },
+                      { value: 'A', label: 'Section A' },
+                      { value: 'B', label: 'Section B' },
+                    ]}
+                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+                  />
                 </div>
 
                 <div className="space-y-1">
@@ -639,12 +647,11 @@ export default function ExamTimetableTab({ activeExam, exams = [] }) {
 
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">Exam Date</label>
-                  <input
-                    type="date"
+                  <ThemedDatePicker
                     required
                     value={slotData.exam_date}
                     onChange={(e) => setSlotData({ ...slotData, exam_date: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none"
+                    className="w-full h-8 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800"
                   />
                 </div>
 
@@ -738,15 +745,13 @@ export default function ExamTimetableTab({ activeExam, exams = [] }) {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700">Target Class</label>
-              <select
+              <ThemedSelect
+                portal
                 value={copyToClass}
-                onChange={(e) => setCopyToClass(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none"
-              >
-                {ALL_CLASSES.filter((c) => c !== selectedClass).map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+                onChange={(val) => setCopyToClass(val)}
+                options={ALL_CLASSES.filter((c) => c !== selectedClass)}
+                className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+              />
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2">

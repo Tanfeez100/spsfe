@@ -3,6 +3,8 @@ import api, { emitToast } from '../../Api/auth'
 import { addStudent } from '../../Api/students'
 import { DEFAULT_PHOTO_ADJUSTMENT, createAdjustedStudentPhotoFile } from './StudentPhotoAdjuster'
 import { CLASS_OPTIONS } from '../../constants/schoolOptions'
+import ThemedSelect from '../ThemedSelect'
+import ThemedDatePicker from '../ThemedDatePicker'
 
 export const normalizeAlphaSpaceUpper = (value) =>
   (value || '')
@@ -376,6 +378,33 @@ function AddStudent({ isOpen = true, onClose, onSuccess, fullPage = false }) {
     } px-3.5 py-2 text-sm text-slate-900 transition-colors placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100`
   const fieldErrorMsg = (err) => (err ? <p className="mt-1 text-xs text-rose-600 font-medium">{err}</p> : null)
 
+  const classSelectOptions = useMemo(
+    () => [
+      { value: '', label: 'Select Class' },
+      ...CLASS_OPTIONS.map((c) => ({ value: c, label: `Class ${c}` })),
+    ],
+    []
+  )
+
+  const sectionSelectOptions = useMemo(
+    () => [
+      { value: 'A', label: 'Section A' },
+      { value: 'B', label: 'Section B' },
+      { value: 'C', label: 'Section C' },
+      { value: 'D', label: 'Section D' },
+    ],
+    []
+  )
+
+  const genderSelectOptions = useMemo(
+    () => [
+      { value: 'Male', label: 'Male' },
+      { value: 'Female', label: 'Female' },
+      { value: 'Other', label: 'Other' },
+    ],
+    []
+  )
+
   const content = (
     <div className="w-full">
       {/* 1. Header Bar */}
@@ -526,37 +555,29 @@ function AddStudent({ isOpen = true, onClose, onSuccess, fullPage = false }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
               <label className={labelClass}>Class {requiredMark}</label>
-              <select
+              <ThemedSelect
                 name="class"
                 value={formData.class}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                className={inputClass(fieldErrors.class)}
-              >
-                <option value="">Select Class</option>
-                {CLASS_OPTIONS.map((c) => (
-                  <option key={c} value={c}>
-                    Class {c}
-                  </option>
-                ))}
-              </select>
+                options={classSelectOptions}
+                placeholder="Select Class"
+                error={Boolean(fieldErrors.class)}
+              />
               {fieldErrorMsg(fieldErrors.class)}
             </div>
 
             <div>
               <label className={labelClass}>Section {requiredMark}</label>
-              <select
+              <ThemedSelect
                 name="section"
                 value={formData.section}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                className={inputClass(fieldErrors.section)}
-              >
-                <option value="A">Section A</option>
-                <option value="B">Section B</option>
-                <option value="C">Section C</option>
-                <option value="D">Section D</option>
-              </select>
+                options={sectionSelectOptions}
+                placeholder="Select Section"
+                error={Boolean(fieldErrors.section)}
+              />
               {fieldErrorMsg(fieldErrors.section)}
             </div>
 
@@ -591,12 +612,10 @@ function AddStudent({ isOpen = true, onClose, onSuccess, fullPage = false }) {
 
             <div>
               <label className={labelClass}>Admission Date</label>
-              <input
-                type="date"
+              <ThemedDatePicker
                 name="admission_date"
                 value={formData.admission_date}
                 onChange={handleChange}
-                className={inputClass(false)}
               />
             </div>
           </div>
@@ -626,16 +645,13 @@ function AddStudent({ isOpen = true, onClose, onSuccess, fullPage = false }) {
 
             <div>
               <label className={labelClass}>Gender {requiredMark}</label>
-              <select
+              <ThemedSelect
                 name="gender"
                 value={formData.gender}
                 onChange={handleChange}
-                className={inputClass(false)}
-              >
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-                <option value="Other">Other</option>
-              </select>
+                options={genderSelectOptions}
+                placeholder="Select Gender"
+              />
             </div>
 
             <div>
@@ -647,13 +663,12 @@ function AddStudent({ isOpen = true, onClose, onSuccess, fullPage = false }) {
                   </span>
                 )}
               </div>
-              <input
-                type="date"
+              <ThemedDatePicker
                 name="date_of_birth"
                 value={formData.date_of_birth}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                className={inputClass(fieldErrors.date_of_birth)}
+                error={Boolean(fieldErrors.date_of_birth)}
               />
               {fieldErrorMsg(fieldErrors.date_of_birth)}
             </div>

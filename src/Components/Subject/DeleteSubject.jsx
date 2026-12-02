@@ -212,13 +212,6 @@ function DeleteSubject({ isOpen, onClose, onSuccess }) {
             Total:{' '}
             <span className="font-bold text-slate-800">{allSubjects.length}</span> master subjects
           </p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
-          >
-            Close
-          </button>
         </div>
       </div>
     </div>

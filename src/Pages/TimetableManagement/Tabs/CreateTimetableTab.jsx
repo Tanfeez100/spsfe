@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { CLASS_OPTIONS, SECTION_OPTIONS } from '../../../constants/schoolOptions';
+import ThemedSelect from '../../../Components/ThemedSelect';
 import SlotEditorModal from '../Modals/SlotEditorModal';
 import CopyScheduleModal from '../Modals/CopyScheduleModal';
 import {
@@ -182,38 +183,36 @@ export default function CreateTimetableTab({
           
           {/* Filters */}
           <div className="flex flex-wrap items-center gap-3">
-            <div>
+            <div className="w-32">
               <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
                 Class
               </label>
-              <select
+              <ThemedSelect
+                portal
                 value={selectedClass}
-                onChange={(e) => setSelectedClass(e.target.value)}
-                className="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-              >
-                {CLASS_OPTIONS.map((c) => (
-                  <option key={c} value={c}>
-                    {['Nursery', 'LKG', 'UKG'].includes(c) ? c : `Class ${c}`}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setSelectedClass(val)}
+                options={CLASS_OPTIONS.map((c) => ({
+                  value: c,
+                  label: ['Nursery', 'LKG', 'UKG'].includes(c) ? c : `Class ${c}`,
+                }))}
+                className="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-400 transition"
+              />
             </div>
 
-            <div>
+            <div className="w-32">
               <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
                 Section
               </label>
-              <select
+              <ThemedSelect
+                portal
                 value={selectedSection}
-                onChange={(e) => setSelectedSection(e.target.value)}
-                className="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 focus:border-emerald-600 focus:outline-hidden"
-              >
-                {SECTION_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    Section {s}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setSelectedSection(val)}
+                options={SECTION_OPTIONS.map((s) => ({
+                  value: s,
+                  label: `Section ${s}`,
+                }))}
+                className="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-400 transition"
+              />
             </div>
 
             <div className="h-8 w-px bg-slate-200 hidden sm:block mx-1" />

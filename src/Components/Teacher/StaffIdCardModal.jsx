@@ -67,78 +67,90 @@ export default function StaffIdCardModal({
     }, 150)
   }
 
-  // Download Single Side PNG
-  const handleDownloadPng = async (side = 'front') => {
-    setDownloadingPng(true)
-    emitToast('info', `Generating high-resolution ${side.toUpperCase()} PNG...`, 'Please wait')
+  // Download PNG (Front, Back, or Both based on activeSide)
+  const captureAndSavePng = async (side) => {
+    const targetId = side === 'front' ? `modal-card-front-${employeeId}` : `modal-card-back-${employeeId}`
+    const originalCard = document.getElementById(targetId)
+
+    if (!originalCard) {
+      throw new Error(`Card ${side} side element not found in DOM`)
+    }
+
+    // Render clone in offscreen container for sharp capture without zoom distortions
+    const offscreenHost = document.createElement('div')
+    offscreenHost.style.position = 'fixed'
+    offscreenHost.style.left = '-9999px'
+    offscreenHost.style.top = '-9999px'
+    offscreenHost.style.width = '350px'
+    offscreenHost.style.height = '541px'
+    offscreenHost.style.overflow = 'hidden'
+    offscreenHost.style.background = '#ffffff'
+
+    const clone = originalCard.cloneNode(true)
+    clone.style.transform = 'none'
+    clone.style.margin = '0'
+
+    // Synchronize image sources
+    const origImgs = originalCard.querySelectorAll('img')
+    const cloneImgs = clone.querySelectorAll('img')
+    origImgs.forEach((orig, idx) => {
+      if (cloneImgs[idx]) {
+        cloneImgs[idx].src = orig.src
+      }
+    })
+
+    offscreenHost.appendChild(clone)
+    document.body.appendChild(offscreenHost)
 
     try {
-      const targetId = side === 'front' ? `modal-card-front-${employeeId}` : `modal-card-back-${employeeId}`
-      const originalCard = document.getElementById(targetId)
-
-      if (!originalCard) {
-        emitToast('error', `Card ${side} side element not found in DOM`, 'Error')
-        return
-      }
-
-      // Render clone in offscreen container for sharp capture without zoom distortions
-      const offscreenHost = document.createElement('div')
-      offscreenHost.style.position = 'fixed'
-      offscreenHost.style.left = '-9999px'
-      offscreenHost.style.top = '-9999px'
-      offscreenHost.style.width = '350px'
-      offscreenHost.style.height = '541px'
-      offscreenHost.style.overflow = 'hidden'
-      offscreenHost.style.background = '#ffffff'
-
-      const clone = originalCard.cloneNode(true)
-      clone.style.transform = 'none'
-      clone.style.margin = '0'
-
-      // Synchronize image sources
-      const origImgs = originalCard.querySelectorAll('img')
-      const cloneImgs = clone.querySelectorAll('img')
-      origImgs.forEach((orig, idx) => {
-        if (cloneImgs[idx]) {
-          cloneImgs[idx].src = orig.src
-        }
+      const canvas = await html2canvas(clone, {
+        scale: 3, // Ultra-sharp 300 DPI equivalent
+        useCORS: true,
+        allowTaint: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+        width: 350,
+        height: 541,
       })
 
-      offscreenHost.appendChild(clone)
-      document.body.appendChild(offscreenHost)
-
-      try {
-        const canvas = await html2canvas(clone, {
-          scale: 3, // Ultra-sharp 300 DPI equivalent
-          useCORS: true,
-          allowTaint: true,
-          logging: false,
-          backgroundColor: '#ffffff',
-          width: 350,
-          height: 541,
-        })
-
-        const filename = `Staff_ID_${fullName.replace(/\s+/g, '_')}_${employeeId}_${side.toUpperCase()}.png`
-
-        canvas.toBlob((blob) => {
-          const url = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png')
-          const link = document.createElement('a')
-          link.download = filename
-          link.href = url
-          document.body.appendChild(link)
-          link.click()
-          setTimeout(() => {
-            if (document.body.contains(link)) document.body.removeChild(link)
-            if (blob) URL.revokeObjectURL(url)
-          }, 1000)
-        }, 'image/png')
-
-        emitToast('success', `Saved ${side.toUpperCase()} ID card for ${fullName}!`, 'Download Complete')
-      } finally {
-        if (document.body.contains(offscreenHost)) {
-          document.body.removeChild(offscreenHost)
-        }
+      const filename = `Staff_ID_${fullName.replace(/\s+/g, '_')}_${employeeId}_${side.toUpperCase()}.png`
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+      const url = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png')
+      const link = document.createElement('a')
+      link.download = filename
+      link.href = url
+      document.body.appendChild(link)
+      link.click()
+      await new Promise((resolve) => {
+        setTimeout(() => {
+          if (document.body.contains(link)) document.body.removeChild(link)
+          if (blob) URL.revokeObjectURL(url)
+          resolve()
+        }, 600)
+      })
+    } finally {
+      if (document.body.contains(offscreenHost)) {
+        document.body.removeChild(offscreenHost)
       }
+    }
+  }
+
+  const handleDownloadPng = async (sideArg) => {
+    setDownloadingPng(true)
+    try {
+      const sidesToExport =
+        sideArg === 'front' || sideArg === 'back'
+          ? [sideArg]
+          : activeSide === 'both'
+          ? ['front', 'back']
+          : [activeSide]
+
+      for (const side of sidesToExport) {
+        await captureAndSavePng(side)
+      }
+
+      const label = sidesToExport.length === 2 ? 'FRONT & BACK' : sidesToExport[0].toUpperCase()
+      emitToast('success', `Saved ${label} ID card for ${fullName}!`, 'Download Complete')
     } catch (err) {
       console.error('Failed to download card PNG:', err)
       emitToast('error', `Download failed: ${err?.message || 'Error creating image'}`, 'Error')
@@ -250,15 +262,35 @@ export default function StaffIdCardModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-sm overflow-hidden"
       onClick={onClose}
     >
       <div
-        className="relative z-10 w-full max-w-5xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-auto flex flex-col max-h-[95vh]"
+        className="relative z-10 w-full max-w-5xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Style Tag for Crisp Card Printing */}
+        {/* Style Tag for Crisp Card Printing & Single Scrollbar Lock */}
         <style>{`
+          @media screen {
+            html, body, .sps-page-scroll, #sps-staff-printable-area {
+              overflow: hidden !important;
+            }
+          }
+          .sps-staff-modal-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+          }
+          .sps-staff-modal-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+          }
+          .sps-staff-modal-scroll::-webkit-scrollbar-track {
+            background: transparent;
+          }
+          .sps-staff-modal-scroll::-webkit-scrollbar-thumb {
+            background-color: rgba(148, 163, 184, 0.55);
+            border-radius: 9999px;
+          }
           @media print {
             body * {
               visibility: hidden !important;
@@ -285,33 +317,27 @@ export default function StaffIdCardModal({
         `}</style>
 
         {/* Modal Top Header */}
-        <div className="bg-[#071d3f] text-white px-5 py-4 flex items-center justify-between shrink-0 sps-print-no-show border-b border-blue-900/40">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-md">
-              <span className="material-symbols-outlined text-xl text-slate-950">badge</span>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-extrabold tracking-tight">
-                  {fullName}
-                </h2>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-900/60 text-blue-200 border border-blue-700/60 font-bold">
-                  {employeeId}
-                </span>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    isTeaching
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                      : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                  }`}
-                >
-                  {isTeaching ? 'Teaching Faculty' : 'Non-Teaching Staff'}
-                </span>
-              </div>
-              <p className="text-xs text-blue-200/80 mt-0.5">
-                Official Star Public School Institutional Identity Badge (CR80 PVC Specification)
-              </p>
-            </div>
+        <div className="bg-[#071d3f] text-white px-5 py-3.5 flex items-center justify-between gap-3 shrink-0 sps-print-no-show border-b border-blue-900/40">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-base sm:text-lg font-bold tracking-tight">
+              {fullName}
+            </h2>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-900/60 text-blue-200 border border-blue-700/60 font-bold">
+              {employeeId}
+            </span>
+            <span
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                isTeaching
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+              }`}
+            >
+              {isTeaching ? 'Teaching Faculty' : 'Non-Teaching Staff'}
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-blue-100/90 bg-white/10 px-2.5 py-0.5 rounded-full border border-white/15">
+              <span className="material-symbols-outlined text-[14px] text-emerald-400">verified</span>
+              <span>Dimensions: 54mm × 85.6mm (CR80 PVC) | Direct Scanner Verification QR Active</span>
+            </span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -408,9 +434,9 @@ export default function StaffIdCardModal({
         </div>
 
         {/* Modal Main Content: Live Preview Canvas */}
-        <div className="flex-1 overflow-y-auto p-6 bg-slate-100 flex flex-col items-center justify-center min-h-[460px]">
+        <div className="sps-staff-modal-scroll flex-1 overflow-x-auto overflow-y-auto px-4 py-5 sm:p-6 bg-slate-100 flex flex-col items-center justify-start min-h-[380px]">
           <div
-            className="staff-print-container flex flex-wrap items-center justify-center gap-8 transition-transform duration-200"
+            className="staff-print-container my-auto flex flex-wrap items-center justify-center gap-8 transition-transform duration-200"
             style={{
               transform: zoomLevel !== 100 ? `scale(${zoomLevel / 100})` : undefined,
               transformOrigin: 'top center',
@@ -431,16 +457,6 @@ export default function StaffIdCardModal({
                     validTill={validTill}
                   />
                 </div>
-                <div className="flex items-center gap-2 mt-1 sps-print-no-show">
-                  <button
-                    onClick={() => handleDownloadPng('front')}
-                    disabled={downloadingPng}
-                    className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-[11px] font-bold shadow-2xs transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-sm text-indigo-600">download</span>
-                    <span>Download PNG</span>
-                  </button>
-                </div>
               </div>
             )}
 
@@ -459,30 +475,13 @@ export default function StaffIdCardModal({
                     validTill={validTill}
                   />
                 </div>
-                <div className="flex items-center gap-2 mt-1 sps-print-no-show">
-                  <button
-                    onClick={() => handleDownloadPng('back')}
-                    disabled={downloadingPng}
-                    className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-[11px] font-bold shadow-2xs transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-sm text-indigo-600">download</span>
-                    <span>Download PNG</span>
-                  </button>
-                </div>
               </div>
             )}
           </div>
         </div>
 
         {/* Modal Bottom Footer Actions */}
-        <div className="bg-white border-t border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0 sps-print-no-show">
-          <div className="flex items-center gap-2 text-xs text-slate-600">
-            <span className="material-symbols-outlined text-base text-emerald-600">verified</span>
-            <span className="font-medium">
-              Dimensions: 54mm × 85.6mm (CR80 PVC) | Direct Scanner Verification QR Active
-            </span>
-          </div>
-
+        <div className="bg-white border-t border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-end gap-3 shrink-0 sps-print-no-show">
           <div className="flex items-center gap-2.5">
             {onEdit && (
               <button
@@ -499,11 +498,21 @@ export default function StaffIdCardModal({
 
             <button
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/80 px-4 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors shadow-2xs"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/80 px-4 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors shadow-2xs cursor-pointer"
               title="Print directly"
             >
               <span className="material-symbols-outlined text-sm">print</span>
               <span>Print Card</span>
+            </button>
+
+            <button
+              onClick={() => handleDownloadPng()}
+              disabled={downloadingPng}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 px-4 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition-colors shadow-2xs disabled:opacity-60 cursor-pointer"
+              title="Download PNG Image"
+            >
+              <span className="material-symbols-outlined text-sm">download</span>
+              <span>{downloadingPng ? 'Saving PNG...' : 'Download PNG'}</span>
             </button>
 
             <button

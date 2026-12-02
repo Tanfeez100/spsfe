@@ -6,6 +6,7 @@ import {
   deleteNoticeApi,
 } from '../../../Api/examinations'
 import { emitToast, getUser } from '../../../Api/auth'
+import ThemedSelect from '../../../Components/ThemedSelect'
 
 const ALL_CLASSES = ['All', 'Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12']
 const NOTICE_TYPES = [
@@ -132,30 +133,36 @@ export default function ExamNoticesTab({ activeExam, exams = [] }) {
           {/* Exam Filter */}
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-slate-600">Exam:</span>
-            <select
-              value={filterExam}
-              onChange={(e) => setFilterExam(e.target.value)}
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 focus:outline-none"
-            >
-              <option value="all">All Examinations</option>
-              {exams.map((ex) => (
-                <option key={ex.id} value={ex.id}>{ex.name}</option>
-              ))}
-            </select>
+            <div className="w-48">
+              <ThemedSelect
+                portal
+                value={filterExam}
+                onChange={(val) => setFilterExam(val)}
+                options={[
+                  { value: 'all', label: 'All Examinations' },
+                  ...exams.map((ex) => ({ value: ex.id, label: ex.name })),
+                ]}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 transition"
+              />
+            </div>
           </div>
 
           {/* Status Filter */}
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-slate-600">Status:</span>
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 focus:outline-none"
-            >
-              <option value="all">All Statuses</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
-            </select>
+            <div className="w-36">
+              <ThemedSelect
+                portal
+                value={filterStatus}
+                onChange={(val) => setFilterStatus(val)}
+                options={[
+                  { value: 'all', label: 'All Statuses' },
+                  { value: 'published', label: 'Published' },
+                  { value: 'draft', label: 'Draft' },
+                ]}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 transition"
+              />
+            </div>
           </div>
         </div>
 
@@ -269,28 +276,24 @@ export default function ExamNoticesTab({ activeExam, exams = [] }) {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">Notice Type</label>
-                  <select
+                  <ThemedSelect
+                    portal
                     value={formData.notice_type}
-                    onChange={(e) => setFormData({ ...formData, notice_type: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none"
-                  >
-                    {NOTICE_TYPES.map((t) => (
-                      <option key={t.value} value={t.value}>{t.label}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setFormData({ ...formData, notice_type: val })}
+                    options={NOTICE_TYPES}
+                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+                  />
                 </div>
 
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">Target Class</label>
-                  <select
+                  <ThemedSelect
+                    portal
                     value={formData.target_class}
-                    onChange={(e) => setFormData({ ...formData, target_class: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none"
-                  >
-                    {ALL_CLASSES.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setFormData({ ...formData, target_class: val })}
+                    options={ALL_CLASSES}
+                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+                  />
                 </div>
               </div>
 
@@ -308,14 +311,16 @@ export default function ExamNoticesTab({ activeExam, exams = [] }) {
 
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Status</label>
-                <select
+                <ThemedSelect
+                  portal
                   value={formData.status}
-                  onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none"
-                >
-                  <option value="published">Published (Broadcast Immediately)</option>
-                  <option value="draft">Draft (Saved for review)</option>
-                </select>
+                  onChange={(val) => setFormData({ ...formData, status: val })}
+                  options={[
+                    { value: 'published', label: 'Published (Broadcast Immediately)' },
+                    { value: 'draft', label: 'Draft (Saved for review)' },
+                  ]}
+                  className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+                />
               </div>
 
               <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">

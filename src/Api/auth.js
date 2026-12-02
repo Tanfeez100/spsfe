@@ -1,4 +1,5 @@
 import axios from "axios";
+import { cachedRequest, clearAllApiCache, invalidateCachePrefix } from "../utils/apiCache";
 
 export const PROD_API_BASE_URL = "https://starpublicschool-2kzu.onrender.com";
 
@@ -407,6 +408,7 @@ export const clearSession = () => {
   removeAuthCookie("sps_user");
   removeAuthCookie("sps_login_type");
   removeAuthCookie("sps_session_expires_at");
+  clearAllApiCache();
 };
 
 export const refreshAccessToken = async () => {
@@ -468,10 +470,14 @@ export const createUser = async (payload) => {
 export const updateTeacher = async (teacherId, payload) => {
   try {
     const response = await api.put(`/api/auth/teachers/${teacherId}`, payload);
+    invalidateCachePrefix("teachers:");
+    invalidateCachePrefix("dashboard:");
     return response.data;
   } catch (error) {
     try {
       const fallback = await api.patch(`/api/auth/teachers/${teacherId}`, payload);
+      invalidateCachePrefix("teachers:");
+      invalidateCachePrefix("dashboard:");
       return fallback.data;
     } catch (_) {
       throw normalizeApiError(error, 'Update teacher profile failed');
@@ -482,16 +488,24 @@ export const updateTeacher = async (teacherId, payload) => {
 export const createTeacher = async (payload) => {
   try {
     const response = await api.post("/api/auth/teachers", payload);
+    invalidateCachePrefix("teachers:");
+    invalidateCachePrefix("dashboard:");
     return response.data;
   } catch (error) {
     throw normalizeApiError(error, "Create teacher failed");
   }
 };
 
-export const getTeachers = async () => {
+export const getTeachers = async (options = {}) => {
   try {
-    const response = await api.get("/api/auth/teachers");
-    return response.data;
+    return await cachedRequest(
+      "teachers:all",
+      async () => {
+        const response = await api.get("/api/auth/teachers");
+        return response.data;
+      },
+      { ttlMs: 60 * 1000, force: Boolean(options?.force) }
+    );
   } catch (error) {
     throw normalizeApiError(error, "Fetch teachers failed");
   }
@@ -500,6 +514,8 @@ export const getTeachers = async () => {
 export const removeTeacher = async (teacherId) => {
   try {
     const response = await api.delete(`/api/auth/teachers/${teacherId}`);
+    invalidateCachePrefix("teachers:");
+    invalidateCachePrefix("dashboard:");
     return response.data;
   } catch (error) {
     throw normalizeApiError(error, "Remove teacher failed");

@@ -245,7 +245,7 @@ function ViewMarks() {
     <div className="space-y-4" style={{ fontFamily: "'Lexend', sans-serif" }}>
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-black text-[#0d141b] dark:text-white">View Marks</h2>
+        <h2 className="text-lg sm:text-xl font-bold text-[#0d141b] dark:text-white">View Marks</h2>
         {marksData && marksData.students && marksData.students.length > 0 && (
           <button
             onClick={handlePublishResults}
@@ -368,39 +368,39 @@ function ViewMarks() {
       {!loading && marksData && marksData.students && marksData.students.length > 0 && (
         <>
           {/* Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-gradient-to-br from-white to-slate-50 dark:from-slate-800 dark:to-slate-900 rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-700">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Total Students</span>
-                <div className="w-10 h-10 rounded-lg bg-cyan-300/15 flex items-center justify-center border border-cyan-400/30">
-                  <span className="material-symbols-outlined text-cyan-200 text-lg">people</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div className="bg-gradient-to-br from-white to-slate-50 dark:from-slate-800 dark:to-slate-900 rounded-2xl p-4 shadow-xs border border-slate-200/80 dark:border-slate-700">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Students</span>
+                <div className="w-9 h-9 rounded-xl bg-cyan-300/15 flex items-center justify-center border border-cyan-400/30">
+                  <span className="material-symbols-outlined text-cyan-600 dark:text-cyan-200 text-lg">people</span>
                 </div>
               </div>
-              <p className="text-3xl font-black text-slate-900 dark:text-white">{marksData.count || marksData.students.length}</p>
+              <p className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">{marksData.count || marksData.students.length}</p>
             </div>
 
-            <div className="bg-gradient-to-br from-white to-slate-50 dark:from-slate-800 dark:to-slate-900 rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-700">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Locked Marks</span>
-                <div className="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center">
+            <div className="bg-gradient-to-br from-white to-slate-50 dark:from-slate-800 dark:to-slate-900 rounded-2xl p-4 shadow-xs border border-slate-200/80 dark:border-slate-700">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Locked Marks</span>
+                <div className="w-9 h-9 rounded-xl bg-red-500/10 flex items-center justify-center">
                   <span className="material-symbols-outlined text-red-500 text-lg">lock</span>
                 </div>
               </div>
-              <p className="text-3xl font-black text-slate-900 dark:text-white">
+              <p className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                 {marksData.students.reduce((count, s) => 
                   count + s.marks.filter(m => m.status === 'LOCKED').length, 0
                 )}
               </p>
             </div>
 
-            <div className="bg-gradient-to-br from-white to-slate-50 dark:from-slate-800 dark:to-slate-900 rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-700">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Submitted Marks</span>
-                <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center">
+            <div className="bg-gradient-to-br from-white to-slate-50 dark:from-slate-800 dark:to-slate-900 rounded-2xl p-4 shadow-xs border border-slate-200/80 dark:border-slate-700">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Submitted Marks</span>
+                <div className="w-9 h-9 rounded-xl bg-green-500/10 flex items-center justify-center">
                   <span className="material-symbols-outlined text-green-500 text-lg">check_circle</span>
                 </div>
               </div>
-              <p className="text-3xl font-black text-slate-900 dark:text-white">
+              <p className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                 {marksData.students.reduce((count, s) => 
                   count + s.marks.filter(m => m.status === 'SUBMITTED').length, 0
                 )}
@@ -782,17 +782,6 @@ function ViewMarks() {
                   </div>
                 </div>
               )}
-            </div>
-
-            {/* Footer */}
-            <div className="border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-6 py-4 flex items-center justify-end">
-              <button
-                type="button"
-                onClick={() => setIsPublishModalOpen(false)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
-              >
-                Close
-              </button>
             </div>
           </div>
         </div>

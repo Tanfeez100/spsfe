@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { getExamSubjectsApi, saveExamSubjectApi } from '../../../Api/examinations'
 import { emitToast } from '../../../Api/auth'
+import ThemedSelect from '../../../Components/ThemedSelect'
 
 const ALL_CLASSES = ['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12']
 
@@ -139,31 +140,33 @@ export default function ExamSubjectsTab({ activeExam, exams = [] }) {
           {/* Exam Selector */}
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-slate-600">Exam:</span>
-            <select
-              value={selectedExamId}
-              onChange={(e) => setSelectedExamId(e.target.value)}
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800 focus:outline-none max-w-xs"
-            >
-              {exams.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.name} ({ex.academic_session})
-                </option>
-              ))}
-            </select>
+            <div className="w-56 sm:w-64">
+              <ThemedSelect
+                portal
+                value={selectedExamId}
+                onChange={(val) => setSelectedExamId(val)}
+                placeholder="Select Exam"
+                options={exams.map((ex) => ({
+                  value: ex.id,
+                  label: `${ex.name} (${ex.academic_session})`,
+                }))}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800 hover:border-slate-300 transition"
+              />
+            </div>
           </div>
 
           {/* Class Filter */}
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-slate-600">Class:</span>
-            <select
-              value={selectedClass}
-              onChange={(e) => setSelectedClass(e.target.value)}
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 focus:outline-none"
-            >
-              {ALL_CLASSES.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+            <div className="w-28">
+              <ThemedSelect
+                portal
+                value={selectedClass}
+                onChange={(val) => setSelectedClass(val)}
+                options={ALL_CLASSES}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 transition"
+              />
+            </div>
           </div>
         </div>
 
@@ -386,14 +389,16 @@ export default function ExamSubjectsTab({ activeExam, exams = [] }) {
 
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">Evaluation Type</label>
-                  <select
+                  <ThemedSelect
+                    portal
                     value={formData.evaluation_type}
-                    onChange={(e) => setFormData({ ...formData, evaluation_type: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none"
-                  >
-                    <option value="marks">Marks-based (Numeric)</option>
-                    <option value="grade">Grade-based Only (A/B/C/D)</option>
-                  </select>
+                    onChange={(val) => setFormData({ ...formData, evaluation_type: val })}
+                    options={[
+                      { value: 'marks', label: 'Marks-based (Numeric)' },
+                      { value: 'grade', label: 'Grade-based Only (A/B/C/D)' },
+                    ]}
+                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-300 transition"
+                  />
                 </div>
 
                 <div className="flex items-center gap-2 pt-4">
